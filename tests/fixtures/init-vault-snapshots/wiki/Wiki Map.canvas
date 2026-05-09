@@ -1,0 +1,164 @@
+{
+  "nodes": [
+    {
+      "id": "title",
+      "type": "text",
+      "text": "# Wiki Map\nStarter navigation graph for the vault.",
+      "x": -240,
+      "y": -360,
+      "width": 520,
+      "height": 80
+    },
+    {
+      "id": "hub",
+      "type": "file",
+      "file": "wiki/index.md",
+      "x": -100,
+      "y": -40,
+      "width": 320,
+      "height": 160,
+      "color": "5"
+    },
+    {
+      "id": "overview",
+      "type": "file",
+      "file": "wiki/overview.md",
+      "x": -520,
+      "y": -20,
+      "width": 260,
+      "height": 90,
+      "color": "5"
+    },
+    {
+      "id": "hot",
+      "type": "file",
+      "file": "wiki/hot.md",
+      "x": -180,
+      "y": -240,
+      "width": 260,
+      "height": 90,
+      "color": "5"
+    },
+    {
+      "id": "log",
+      "type": "file",
+      "file": "wiki/log.md",
+      "x": 240,
+      "y": -240,
+      "width": 260,
+      "height": 90,
+      "color": "5"
+    },
+    {
+      "id": "dashboard",
+      "type": "file",
+      "file": "wiki/meta/dashboard.md",
+      "x": 420,
+      "y": 0,
+      "width": 280,
+      "height": 100,
+      "color": "2"
+    },
+    {
+      "id": "getting-started",
+      "type": "file",
+      "file": "wiki/getting-started.md",
+      "x": 180,
+      "y": 220,
+      "width": 280,
+      "height": 100,
+      "color": "4"
+    },
+    {
+      "id": "sources",
+      "type": "file",
+      "file": "wiki/sources/_index.md",
+      "x": -520,
+      "y": 220,
+      "width": 280,
+      "height": 100,
+      "color": "4"
+    },
+    {
+      "id": "concepts",
+      "type": "file",
+      "file": "wiki/concepts/_index.md",
+      "x": -180,
+      "y": 260,
+      "width": 280,
+      "height": 100,
+      "color": "2"
+    },
+    {
+      "id": "entities",
+      "type": "file",
+      "file": "wiki/entities/_index.md",
+      "x": -860,
+      "y": 0,
+      "width": 280,
+      "height": 100,
+      "color": "6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "hub-overview",
+      "fromNode": "hub",
+      "fromSide": "left",
+      "toNode": "overview",
+      "toSide": "right"
+    },
+    {
+      "id": "hub-hot",
+      "fromNode": "hub",
+      "fromSide": "top",
+      "toNode": "hot",
+      "toSide": "bottom"
+    },
+    {
+      "id": "hub-log",
+      "fromNode": "hub",
+      "fromSide": "top",
+      "toNode": "log",
+      "toSide": "bottom"
+    },
+    {
+      "id": "hub-dashboard",
+      "fromNode": "hub",
+      "fromSide": "right",
+      "toNode": "dashboard",
+      "toSide": "left"
+    },
+    {
+      "id": "hub-start",
+      "fromNode": "hub",
+      "fromSide": "bottom",
+      "toNode": "getting-started",
+      "toSide": "top"
+    },
+    {
+      "id": "hub-sources",
+      "fromNode": "hub",
+      "fromSide": "bottom",
+      "toNode": "sources",
+      "toSide": "top",
+      "label": "sources"
+    },
+    {
+      "id": "hub-concepts",
+      "fromNode": "hub",
+      "fromSide": "bottom",
+      "toNode": "concepts",
+      "toSide": "top",
+      "label": "concepts"
+    },
+    {
+      "id": "hub-entities",
+      "fromNode": "hub",
+      "fromSide": "left",
+      "toNode": "entities",
+      "toSide": "right",
+      "label": "entities"
+    }
+  ]
+}

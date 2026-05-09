@@ -1,0 +1,34 @@
+{
+  "name": "llm-wiki-codex",
+  "display_name": "LLM Wiki Codex",
+  "version": "0.1.0",
+  "description": "Codex-native Obsidian wiki companion with named vaults, write-through research, query, ingest, lint, and canvas workflows.",
+  "license": "MIT",
+  "keywords": [
+    "obsidian",
+    "wiki",
+    "llm-wiki",
+    "knowledge-base",
+    "vault",
+    "markdown",
+    "canvas"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "LLM Wiki Codex",
+    "shortDescription": "Codex-native Obsidian wiki workflows.",
+    "longDescription": "Use Codex skills and deterministic Node helpers to initialize named Obsidian vaults, ingest sources, run write-through research, answer from the wiki, lint structure, and maintain canvas files.",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "/wiki init --wiki nutrition",
+      "/wiki research \"creatine evidence\" --wiki nutrition",
+      "/wiki query \"what do we know about creatine?\" --wiki nutrition"
+    ],
+    "brandColor": "#2563EB"
+  }
+}

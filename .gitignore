@@ -1,0 +1,41 @@
+# Reference checkouts kept only for local parity work.
+/claude-obsidian/
+/llm-wiki/
+
+# OMX runtime state. Keep durable planning/context files trackable.
+/.omx/*
+!/.omx/
+!/.omx/context/
+!/.omx/context/**
+!/.omx/plans/
+!/.omx/plans/**
+
+# Review artifacts are useful locally but not part of the product package.
+/.omx/artifacts/
+
+# Runtime logs and local agent state.
+/.omx/logs/
+/.omx/state/
+/.omx/metrics.json
+/.omx/tmux-hook.json
+
+# Installed dependencies and build output.
+/node_modules/
+/dist/
+/build/
+/coverage/
+/.nyc_output/
+
+# Local environment and registry files.
+.env
+.env.*
+!.env.example
+/vaults.json
+
+# OS/editor noise.
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+*.log

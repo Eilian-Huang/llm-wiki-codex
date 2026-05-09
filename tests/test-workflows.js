@@ -1,0 +1,117 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { initVault } = require("../scripts/wiki-init");
+const { ingestSource } = require("../scripts/wiki-ingest");
+const { saveQuery } = require("../scripts/wiki-query");
+const { fileResearchReport } = require("../scripts/wiki-research");
+const { lintVault } = require("../scripts/wiki-lint");
+
+function tempDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "llm-wiki-codex-workflows-"));
+}
+
+function write(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, "utf8");
+}
+
+test("workflow helpers create deterministic postconditions and remain lint-compatible", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const vault = tempDir();
+  initVault(vault, "Workflow Wiki");
+
+  const sourceInput = path.join(vault, "source-note.md");
+  write(sourceInput, "# Creatine\n\nCreatine supports repeat high-intensity exercise.\n");
+
+  const ingestResult = ingestSource(vault, sourceInput, "Sample Source");
+  const secondIngestResult = ingestSource(vault, sourceInput, "Sample Source");
+  assert.equal(path.basename(ingestResult.rawFile), "sample-source.md");
+  assert.equal(path.basename(ingestResult.compiledFile), "sample-source.md");
+  assert.equal(secondIngestResult.rawRelative, ".raw/notes/sample-source.md");
+
+  const rawText = fs.readFileSync(ingestResult.rawFile, "utf8");
+  assert.match(rawText, /^---\ntype: raw_source/m);
+  assert.match(rawText, /source_type: note/);
+
+  const sourcePageText = fs.readFileSync(ingestResult.compiledFile, "utf8");
+  assert.match(sourcePageText, /^---\ntype: source/m);
+  assert.match(sourcePageText, new RegExp(`created: ${today}`));
+  assert.match(sourcePageText, new RegExp(`updated: ${today}`));
+  assert.match(sourcePageText, /provenance:\n  raw:\n    - \.raw\/notes\/sample-source\.md/);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
+  assert.equal(manifest.sources.length, 1);
+  assert.deepEqual(manifest.sources[0], {
+    title: "Sample Source",
+    raw: ".raw/notes/sample-source.md",
+    compiled: "wiki/sources/sample-source.md",
+    source_path: sourceInput,
+    ingested_at: today
+  });
+
+  const rawRef = ".raw/notes/sample-source.md";
+  write(
+    path.join(vault, "wiki/concepts/creatine.md"),
+    `---\ntype: concept\ntitle: "Creatine"\ncreated: ${today}\nupdated: ${today}\ntags: [nutrition]\nsummary: "Creatine concept."\nprovenance:\n  raw:\n    - "${rawRef}"\n---\n# Creatine\n\nBacked by [[sample-source|Sample Source]].\n`
+  );
+  write(
+    path.join(vault, "wiki/entities/examine.md"),
+    `---\ntype: entity\ntitle: "Examine"\ncreated: ${today}\nupdated: ${today}\ntags: [publisher]\nsummary: "Examine entity."\nprovenance:\n  raw:\n    - "${rawRef}"\n---\n# Examine\n\nBacked by [[sample-source|Sample Source]].\n`
+  );
+
+  const queryResult = saveQuery(vault, {
+    title: "Creatine Answer",
+    question: "What is creatine?",
+    answer: "Creatine is supported by the compiled source page.",
+    source: "wiki/sources/sample-source.md"
+  });
+  assert.equal(path.basename(queryResult.pageFile), "creatine-answer.md");
+  const questionText = fs.readFileSync(queryResult.pageFile, "utf8");
+  assert.match(questionText, /^---\ntype: question/m);
+  assert.match(questionText, new RegExp(`created: ${today}`));
+  assert.match(questionText, new RegExp(`updated: ${today}`));
+  assert.match(questionText, /## Sources/);
+  assert.match(questionText, /\[\[sample-source\|Sample Source\]\]/);
+
+  const reportResult = fileResearchReport(vault, {
+    topic: "Creatine",
+    summary: "Starter research report.",
+    source: "wiki/sources/sample-source.md"
+  });
+  assert.equal(path.basename(reportResult.pageFile), "research-creatine.md");
+  const reportText = fs.readFileSync(reportResult.pageFile, "utf8");
+  assert.match(reportText, /^---\ntype: report/m);
+  assert.match(reportText, new RegExp(`created: ${today}`));
+  assert.match(reportText, new RegExp(`updated: ${today}`));
+  assert.match(reportText, /Source path: wiki\/sources\/sample-source\.md/);
+  assert.match(reportText, /Directory: wiki\/concepts\//);
+  assert.match(reportText, /Directory: wiki\/entities\//);
+  assert.match(reportText, /\[\[creatine\|Creatine\]\]/);
+  assert.match(reportText, /\[\[examine\|Examine\]\]/);
+
+  const indexText = fs.readFileSync(path.join(vault, "wiki/index.md"), "utf8");
+  assert.match(indexText, /\[sample-source\.md\]\(sources\/sample-source\.md\)/);
+  assert.match(indexText, /\[creatine-answer\.md\]\(questions\/creatine-answer\.md\)/);
+  assert.match(indexText, /\[research-creatine\.md\]\(reports\/research-creatine\.md\)/);
+
+  const logText = fs.readFileSync(path.join(vault, "wiki/log.md"), "utf8");
+  assert.match(logText, /\[\[sample-source\|Sample Source\]\]/);
+  assert.match(logText, /\[\[creatine-answer\|Creatine Answer\]\]/);
+  assert.match(logText, /\[\[research-creatine\|Research Report: Creatine\]\]/);
+
+  const hotText = fs.readFileSync(path.join(vault, "wiki/hot.md"), "utf8");
+  assert.match(hotText, /\[\[sample-source\|Sample Source\]\]/);
+  assert.match(hotText, /\[\[creatine-answer\|Creatine Answer\]\]/);
+  assert.match(hotText, /\[\[research-creatine\|Research Report: Creatine\]\]/);
+
+  const lint = lintVault(vault);
+  const relevantFindings = lint.findings.filter(
+    (finding) => !(finding.code === "empty-section" && finding.file === "wiki/index.md")
+  );
+  assert.deepEqual(relevantFindings, []);
+});
