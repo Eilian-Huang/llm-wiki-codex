@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { ensureCompiledPageAddress } = require("./lib/dragonscale");
 const { parseFrontmatter, stringifyFrontmatter } = require("./lib/frontmatter");
 const { pathExists, readText, writeText } = require("./lib/fs");
 const { slugify } = require("./lib/slug");
@@ -88,6 +89,7 @@ function saveQuery(vault, { title, question, answer, source, raw }) {
   if (rawLinks.length === 0) {
     throw new Error("save requires raw provenance from --source or --raw to remain lint-compatible.");
   }
+  const address = ensureCompiledPageAddress(root, pageRelative);
 
   const sourceLines = compiledSource
     ? [`- [[${compiledSource.slug}|${compiledSource.title}]] ([${compiledSource.slug}](${toPosix(path.relative(path.dirname(pageFile), compiledSource.file))}))`]
@@ -113,21 +115,20 @@ function saveQuery(vault, { title, question, answer, source, raw }) {
     ""
   ].join("\n");
 
-  writeText(
-    pageFile,
-    stringifyFrontmatter(
-      {
-        type: "question",
-        title,
-        created: today(),
-        updated: today(),
-        tags: [],
-        summary: answer.split(/\r?\n/).find((line) => line.trim()) || title,
-        provenance: { raw: rawLinks }
-      },
-      body
-    )
-  );
+  const frontmatter = {
+    type: "question",
+    title,
+    created: today(),
+    updated: today(),
+    tags: [],
+    summary: answer.split(/\r?\n/).find((line) => line.trim()) || title,
+    provenance: { raw: rawLinks }
+  };
+  if (address) {
+    frontmatter.address = address;
+  }
+
+  writeText(pageFile, stringifyFrontmatter(frontmatter, body));
 
   appendLogEntry(root, "query-save", slug, title, pageRelative);
   appendHotEntry(root, `saved answer [[${slug}|${title}]] to wiki/questions/.`);

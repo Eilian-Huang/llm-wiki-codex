@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -81,4 +82,41 @@ test("init does not overwrite existing files", () => {
   assert.equal(fs.readFileSync(path.join(vault, "wiki/hot.md"), "utf8"), "KEEP\n");
   assert.equal(fs.readFileSync(path.join(vault, "wiki", "Wiki Map.canvas"), "utf8"), "{\"nodes\":[{\"id\":\"keep\"}],\"edges\":[]}\n");
   assert.equal(fs.readFileSync(path.join(vault, ".obsidian", "snippets", "vault-colors.css"), "utf8"), "KEEP CSS\n");
+});
+
+test("init can explicitly provision DragonScale metadata", () => {
+  const vault = tempDir();
+  initVault(vault, "Nutrition Wiki", { dragonscale: true });
+
+  assert.equal(fs.statSync(path.join(vault, ".vault-meta")).isDirectory(), true);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "1\n");
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "legacy-pages.txt"), "utf8"), "");
+
+  const thresholds = readJson(path.join(vault, ".vault-meta", "tiling-thresholds.json"));
+  assert.equal(thresholds.semantic_tiling.status, "skipped");
+});
+
+test("cli provisions DragonScale metadata by default", () => {
+  const vault = tempDir();
+  const result = childProcess.spawnSync(
+    process.execPath,
+    [path.join(__dirname, "..", "scripts", "wiki-init.js"), "--vault", vault, "--title", "CLI Wiki"],
+    { encoding: "utf8" }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(fs.statSync(path.join(vault, ".vault-meta")).isDirectory(), true);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "1\n");
+});
+
+test("cli --no-dragonscale preserves V1-style init behavior", () => {
+  const vault = tempDir();
+  const result = childProcess.spawnSync(
+    process.execPath,
+    [path.join(__dirname, "..", "scripts", "wiki-init.js"), "--vault", vault, "--title", "CLI Wiki", "--no-dragonscale"],
+    { encoding: "utf8" }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(fs.existsSync(path.join(vault, ".vault-meta")), false);
 });

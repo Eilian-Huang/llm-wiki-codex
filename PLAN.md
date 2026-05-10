@@ -8,6 +8,22 @@
 
 **Tech Stack:** Codex plugin metadata, Agent Skills markdown, Node.js standard library, Markdown/YAML-like frontmatter parsing with controlled schemas, Obsidian `.canvas` JSON.
 
+## Current V2 Direction
+
+V2 is tracked in `.omx/plans/2026-05-10-v2-dragonscale-default.md` with the compressed execution handoff in `.omx/context/v2-dragonscale-default-handoff-20260510.md`.
+
+- DragonScale is default-on for V2, not a manual optional add-on.
+- Product remains Codex-only; multi-runtime packaging is explicitly rejected.
+- V2 implementation targets vault-local `.vault-meta/`, deterministic addresses, DragonScale-aware lint, extractive folds, boundary-first research suggestions, and dependency-aware semantic tiling skip semantics.
+- V2 keeps V1 compatibility for tests and migrations, but the default user-facing init path now provisions `.vault-meta/`; first-version lint remains structural/provenance-only when DragonScale state is absent.
+
+V2 continuation is tracked in `.omx/plans/2026-05-10-v2-research-and-setup.md` with the compressed execution handoff in `.omx/context/v2-research-and-setup-handoff-20260510.md`.
+
+- Add a Codex-only first-run helper that registers a named vault and initializes it in one flow.
+- Add a deterministic local-source research orchestration substrate for `/wiki research`.
+- Make query and research writes address-safe in DragonScale-enabled vaults.
+- Keep live web source gathering in the agentic layer; deterministic scripts must not pretend to perform live autonomous research.
+
 ## Current Folder Parity Boundary
 
 The 2026-05-09 folder sweep resolved how the `claude-obsidian` reference folders map into this Codex-native product.
@@ -16,8 +32,8 @@ The 2026-05-09 folder sweep resolved how the `claude-obsidian` reference folders
 - Generate vault-local assets through `/wiki init`: `.raw/`, `.obsidian/`, `_templates/`, `_attachments/`, `wiki/`, and vault-local agent instructions.
 - Absorb `commands/`, `agents/`, `bin/`, and `hooks/` into Codex skills, deterministic Node scripts, docs, and explicit operation closeouts instead of copying those folders.
 - Do not ship a populated product-root `wiki/`; keep reference wiki content as optional future example material.
-- Defer `.vault-meta/`, deterministic addresses, semantic tiling, and fold logic to the DragonScale v2 extension.
-- Do not port `.claude-plugin/` or `.windsurf/`; this project is Codex Plugin Primary with `AGENTS.md` as the portable fallback.
+- Enable DragonScale by default in V2: `.vault-meta/`, deterministic addresses, fold logic, DragonScale lint, boundary-first research, and dependency-aware semantic tiling.
+- Do not port `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, or multi-runtime packaging generators; this project is Codex-only with `AGENTS.md` as the portable fallback.
 - Current closure work added first-version Obsidian helper references and golden snapshot tests for init-generated vault assets.
 
 ---

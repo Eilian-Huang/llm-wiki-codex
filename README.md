@@ -1,12 +1,12 @@
 # LLM Wiki Codex
 
-Codex-native Obsidian wiki companion based on Karpathy's LLM Wiki pattern, using the claude-obsidian vault shape and llm-wiki-style research/provenance ideas.
+Codex-native, Codex-only Obsidian wiki companion based on Karpathy's LLM Wiki pattern, using the claude-obsidian vault shape and llm-wiki-style research/provenance ideas.
 
 The wiki is the durable artifact. Chat is the control surface.
 
 ## Install
 
-See [docs/install-guide.md](docs/install-guide.md) for local Codex setup, named vault registry configuration, and first vault initialization.
+See [docs/install-guide.md](docs/install-guide.md) for local Codex setup, one-shot first-run vault setup, named vault registry details, and direct helper usage.
 
 ## Registry
 
@@ -35,6 +35,14 @@ node scripts/wiki-registry.js validate --registry C:\Users\you\.config\llm-wiki-
 node scripts/wiki-registry.js resolve --wiki nutrition --registry C:\Users\you\.config\llm-wiki-codex\vaults.json
 ```
 
+First-run helper:
+
+```powershell
+node scripts/wiki-setup.js --wiki nutrition --vault D:\Wikis\nutrition --title "Nutrition Wiki"
+```
+
+That command creates or updates the named-vault registry, preserves existing entries, initializes the target vault, refreshes indexes, and runs lint in one flow.
+
 ## Commands
 
 ```text
@@ -58,6 +66,18 @@ skills/wiki-research
 skills/wiki-lint
 skills/wiki-canvas
 ```
+
+## DragonScale V2
+
+DragonScale is default-on in V2 vaults, but remains vault-local and Codex-only. `node scripts/wiki-init.js --vault <vault> --title "<title>"` provisions `.vault-meta/` by default. Use the helper to inspect or maintain V2 state:
+
+```powershell
+node scripts/wiki-dragonscale.js --vault <vault> status
+node scripts/wiki-dragonscale.js --vault <vault> init
+node scripts/wiki-dragonscale.js --vault <vault> address --peek
+```
+
+Use `--no-dragonscale` only when you intentionally need the old V1-style init behavior for compatibility tests or migration work.
 
 ## Vault Structure
 
@@ -87,10 +107,13 @@ skills/wiki-canvas
 Initialize a vault directly:
 
 ```powershell
+node scripts/wiki-setup.js --wiki nutrition --vault D:\Wikis\nutrition --title "Nutrition Wiki"
 node scripts/wiki-init.js --vault D:\Wikis\nutrition --title "Nutrition Wiki"
 node scripts/wiki-index.js --vault D:\Wikis\nutrition
 node scripts/wiki-lint.js --vault D:\Wikis\nutrition
 ```
+
+Use `wiki-setup.js` for first-run onboarding or when you want to register/update a named vault and initialize it together. Use `wiki-init.js` directly when the registry entry already exists or when you are working on a vault path outside the named-vault flow.
 
 The init script creates vault-local Obsidian assets only: starter canvases, graph/app/appearance/core plugin JSON, CSS snippets, templates, dashboard files, `wiki/getting-started.md`, and a vault-local `AGENTS.md`. It does not install Obsidian community plugins or change global Obsidian settings.
 
@@ -101,8 +124,12 @@ Agentic synthesis remains in the skills. These zero-dependency scripts make the 
 ```powershell
 node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source D:\Downloads\source.md --title "Source Title"
 node scripts/wiki-query.js --vault D:\Wikis\nutrition save --title "Creatine Answer" --question "What is creatine?" --answer "..." --source "wiki/sources/source-title.md"
+node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
 node scripts/wiki-research.js --vault D:\Wikis\nutrition file-report --topic "Creatine" --summary "..." --source "wiki/sources/source-title.md"
 ```
+
+`run-local` is a deterministic local-source substrate for research write-through. It ingests the files you provide and writes one report; live web discovery remains part of the agentic `/wiki research` workflow.
 
 Canvas helpers:
 

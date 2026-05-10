@@ -20,11 +20,15 @@ Workflow:
 
 1. Resolve the named vault and read `wiki/hot.md` plus `wiki/index.md`.
 2. If `--plan` is present, produce a short research plan and stop for confirmation.
-3. Assign the topic across the selected lanes.
-4. Gather sources and save immutable raw notes under `.raw/<type>/` with provenance frontmatter.
-5. Compile or update `wiki/sources/`, `wiki/concepts/`, `wiki/entities/`, and `wiki/reports/`.
-6. Include contradictions, confidence, open questions, and durable follow-ups in the report.
-7. Refresh `wiki/index.md`, sub-indexes, `wiki/log.md`, and `wiki/hot.md`.
-8. Run structural provenance lint.
+3. Prefer the deterministic helper when it matches the task shape:
+   - `node scripts/wiki-research.js --vault <vault> plan --topic "<topic>" [--deep] [--sources N] [--json]`
+   - `node scripts/wiki-research.js --vault <vault> run-local --topic "<topic>" --source <file> [--source <file> ...] [--deep] [--summary "<summary>"] [--json]`
+4. Treat `run-local` as a local-source substrate only. It does not gather live web sources or pretend to do autonomous web research.
+5. Assign the topic across the selected lanes and keep the source budget explicit.
+6. Gather sources and save immutable raw notes under `.raw/<type>/` with provenance frontmatter.
+7. Compile or update `wiki/sources/`, `wiki/concepts/`, `wiki/entities/`, and `wiki/reports/`.
+8. Include contradictions, confidence, open questions, and durable follow-ups in the report.
+9. Refresh `wiki/index.md`, sub-indexes, `wiki/log.md`, and `wiki/hot.md`.
+10. Run structural provenance lint.
 
-Research outputs should preserve source counts, linked compiled pages, and raw provenance paths so a later audit can trace claims.
+Research outputs should preserve source counts, linked compiled pages, and raw provenance paths so a later audit can trace claims. In DragonScale-enabled vaults, compiled research reports should also keep stable `c-000001`-style addresses and synced `address_map` entries.

@@ -48,6 +48,14 @@ _Avoid_: log, full index
 An Obsidian `.canvas` artifact maintained by Codex through filesystem writes, without requiring Obsidian REST API, MCP, or GUI automation.
 _Avoid_: live canvas, REST canvas
 
+**DragonScale Default**:
+The V2 posture where DragonScale memory capabilities are enabled by default: `.vault-meta/`, deterministic addresses, log folds, DragonScale-aware lint, boundary-first research suggestions, and semantic tiling when local dependencies are available.
+_Avoid_: optional extension, manual add-on, disabled-by-default memory layer
+
+**First-run Helper**:
+A Codex-only Node utility that creates or updates the named vault registry and runs vault init, index, lint, and DragonScale status in one local setup flow.
+_Avoid_: installer, multi-runtime setup, Obsidian plugin installer
+
 **Vault-Local Scaffold**:
 The first-version setup behavior that creates only files and folders inside the target named vault, including basic `.obsidian/` config, templates, wiki directories, indexes, hot cache, log, overview, and optional CSS snippet.
 _Avoid_: Obsidian installer, plugin installer, global Obsidian setup
@@ -69,8 +77,8 @@ The first-version lint workflow that validates vault structure, frontmatter, lin
 _Avoid_: audit, truth-seeking audit
 
 **Codex Plugin Primary**:
-The implementation shape where the product ships primarily as a Codex plugin with skills, references, scripts, and plugin metadata.
-_Avoid_: Claude-first packaging, multi-runtime mirror
+The implementation shape where the product ships only for Codex as a plugin with skills, references, scripts, and plugin metadata.
+_Avoid_: Claude-first packaging, multi-runtime mirror, editor-specific compatibility bundle
 
 **Portable Protocol Fallback**:
 The secondary `AGENTS.md` protocol that lets another capable agent follow the wiki workflow without installing the Codex plugin.
@@ -128,6 +136,10 @@ _Avoid_: vault structure
 The Codex-driven workflow for searching, ingesting, scoring, compiling, and filing sourced knowledge into the wiki.
 _Avoid_: autoresearch when referring to the broader Codex workflow
 
+**Research Orchestration Substrate**:
+The deterministic local-source helper layer that plans research lanes, ingests provided source files, compiles source pages, writes a research report, and leaves live source gathering to Codex agents.
+_Avoid_: live web crawler, fake autonomous research
+
 **Multi-Agent Research**:
 A research workflow where Codex launches independent specialist lanes for different search angles or sub-questions, then compiles their findings into the vault.
 _Avoid_: single-agent web search, simple search
@@ -165,8 +177,8 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - Absorb reference command, agent, bin, and hook behavior into Codex skills, deterministic Node scripts, docs, and explicit closeout rules instead of copying those folders.
 - Treat root `wiki/` from the reference project as a demo vault, not a product-root dependency. If needed, move a curated version to `examples/llm-wiki-demo-vault/` later.
 - Keep `.raw/` in first-version init because it is the **Raw Source Layer** and provenance manifest home.
-- Do not create `.vault-meta/` in first-version init; reserve it for the DragonScale extension.
-- Do not port `.claude-plugin/` or `.windsurf/`; they are compatibility packaging/editor surfaces, while this product is **Codex Plugin Primary**.
+- Do not create `.vault-meta/` in first-version init; V2 should create it by default as part of **DragonScale Default**.
+- Do not port `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, or multi-runtime packaging generators; they are compatibility packaging/editor surfaces, while this product is **Codex Plugin Primary**.
 - Do not copy community Obsidian plugin bundles, Obsidian workspace state, release/session notes, or media demo assets into the first-version product root.
 - First-version helper references now exist for Obsidian Markdown, Obsidian Bases, frontmatter, CSS snippets, and optional defuddle-style ingest cleanup.
 - Init-generated templates and starter assets are protected by golden snapshot tests under `tests/fixtures/init-vault-snapshots/`.
@@ -184,10 +196,12 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Hot Cache** must be refreshed after research, ingest, saved query answers, scaffold changes, and other meaningful wiki writes.
 - **File Canvas** is the first-version canvas capability.
 - **Vault-Local Scaffold** is the first-version setup scope.
+- **First-run Helper** reduces setup friction without becoming a packaging layer.
 - **Wiki Init** is the command name for **Vault-Local Scaffold**.
 - **First-Version Command Set** is closed unless a later decision explicitly reopens scope.
 - First-version workflows capture **Durable Follow-ups** in reports instead of implementing inventory or dataset commands.
 - **Structural Provenance Lint** is the first-version quality gate; full audit is deferred.
+- **DragonScale Default** is the V2 memory-layer posture, not a manual optional add-on.
 - **Codex Plugin Primary** is the implementation shape.
 - **Portable Protocol Fallback** is secondary.
 - **Node Utility Scripts** provide deterministic filesystem and structured-data operations for the first version.
@@ -202,6 +216,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Research Plan Mode** is opt-in. Ordinary `/wiki research` does not stop for plan confirmation.
 - **Topic Hub Structure** is not the default structure for this product.
 - The **Research Pipeline** is optimized for Codex execution, provenance, and durable wiki updates.
+- The **Research Orchestration Substrate** makes local-source research write-through deterministic and testable.
 - **Multi-Agent Research** is a required first-version capability of the **Research Pipeline**.
 - Default **Multi-Agent Research** uses five **Research Lanes**: academic, technical, applied, trends, and contrarian.
 - Deep **Multi-Agent Research** adds historical, adjacent, and data **Research Lanes** for a total of eight.
@@ -212,8 +227,10 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - `claude-obsidian` is the **Implementation Trunk**.
 - `llm-wiki` is a **Research Capability Donor** for the **Research Pipeline**.
 - Folder parity preserves the **Implementation Trunk** at the behavior and vault-shape level, not by copying every reference root folder.
-- `.raw/` and `.obsidian/` are **Vault-Local Scaffold** outputs, while `.vault-meta/` is reserved for the DragonScale extension.
-- `.claude-plugin/` and `.windsurf/` are rejected as first-version root surfaces because **Codex Plugin Primary** is the packaging contract.
+- `.raw/` and `.obsidian/` are first-version **Vault-Local Scaffold** outputs, while `.vault-meta/` becomes a default V2 scaffold output under **DragonScale Default**.
+- The **First-run Helper** composes **Vault Registry**, **Wiki Init**, **DragonScale Default**, **Structural Provenance Lint**, and index refresh into one Codex-only setup path.
+- The **Research Orchestration Substrate** supports **Multi-Agent Research** without replacing live Codex agent judgment for source discovery.
+- `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, and multi-runtime packaging generators are rejected product surfaces because **Codex Plugin Primary** is the packaging contract.
 
 ## Example dialogue
 
@@ -262,6 +279,9 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 > **Dev:** "Does canvas require Obsidian API integration?"
 > **Domain expert:** "No. First-version canvas support is **File Canvas**: write and maintain `.canvas` files only."
 >
+> **Dev:** "Is DragonScale optional in V2?"
+> **Domain expert:** "No. Use **DragonScale Default**: enable the memory layer by default, while dependency-heavy checks such as semantic tiling skip explicitly when local prerequisites are missing."
+>
 > **Dev:** "Should scaffold install Obsidian plugins?"
 > **Domain expert:** "No. First-version setup is **Vault-Local Scaffold** only."
 >
@@ -278,7 +298,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 > **Domain expert:** "No. First-version lint is **Structural Provenance Lint**, not a full audit."
 >
 > **Dev:** "Should this ship as Claude-first with generated Codex mirrors?"
-> **Domain expert:** "No. It is **Codex Plugin Primary** with a **Portable Protocol Fallback**."
+> **Domain expert:** "No. It is **Codex Plugin Primary** with a **Portable Protocol Fallback**. Do not plan multi-runtime packaging for V2."
 >
 > **Dev:** "Should deterministic helpers be written in PowerShell?"
 > **Domain expert:** "No. Use **Node Utility Scripts** for cross-platform structured file operations."
@@ -314,12 +334,13 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - "frontmatter schema" was resolved to concise **Compiled Frontmatter** for `wiki/` and detailed **Raw Provenance Frontmatter** for `.raw/`.
 - "`hot.md`" was resolved to **Hot Cache**, read at wiki-operation start and refreshed after meaningful writes.
 - "canvas" was resolved to **File Canvas** for the first version, with no Obsidian REST API, MCP, or GUI dependency.
+- "DragonScale" was resolved to **DragonScale Default** for V2: default-on vault-local memory state and checks, with dependency-aware skips for semantic tiling.
 - "setup" was resolved to **Wiki Init** as the command name and **Vault-Local Scaffold** as the behavior.
 - "first-version commands" were resolved to **First-Version Command Set**; inventory, dataset, audit, output, assess, ingest-collection, and thesis are out of scope.
 - "inventory and dataset" were resolved out of first-version scope; use **Durable Follow-ups** in reports instead.
 - "lint and audit" were resolved to first-version **Structural Provenance Lint** only; full truth-seeking audit is future work.
-- "implementation packaging" was resolved to **Codex Plugin Primary** plus **Portable Protocol Fallback**, with no first-version multi-runtime mirror system.
+- "implementation packaging" was resolved to **Codex Plugin Primary** plus **Portable Protocol Fallback**, with multi-runtime packaging explicitly rejected rather than deferred.
 - "script language" was resolved to **Node Utility Scripts** for deterministic helpers.
 - "script dependencies" were resolved to **Zero-Dependency Scripts** for the first version.
 - "testing" was resolved to **Fixture Structural Tests** rather than web research content tests or mock agent tests.
-- "folder parity" was resolved to behavior mapping, not one-to-one directory copying. Product-root folders stay Codex-native; vault folders are created by **Wiki Init**; DragonScale and multi-runtime compatibility folders are deferred or rejected.
+- "folder parity" was resolved to behavior mapping, not one-to-one directory copying. Product-root folders stay Codex-native; vault folders are created by **Wiki Init**; DragonScale is default-on for V2, while multi-runtime compatibility folders are rejected.

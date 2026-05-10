@@ -2,6 +2,7 @@
 "use strict";
 
 const path = require("node:path");
+const { initDragonScale } = require("./lib/dragonscale");
 const { ensureDir, writeTextIfMissing } = require("./lib/fs");
 
 const WIKI_DIRS = [
@@ -22,8 +23,14 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg.startsWith("--")) {
-      args[arg.slice(2)] = argv[i + 1];
-      i += 1;
+      const key = arg.slice(2);
+      const next = argv[i + 1];
+      if (next && !next.startsWith("--")) {
+        args[key] = next;
+        i += 1;
+      } else {
+        args[key] = true;
+      }
     }
   }
   return args;
@@ -739,7 +746,7 @@ function reportTemplateFile() {
   );
 }
 
-function initVault(vault, title = "LLM Wiki") {
+function initVault(vault, title = "LLM Wiki", options = {}) {
   if (!path.isAbsolute(vault)) throw new Error(`--vault must be absolute: ${vault}`);
 
   for (const dir of [
@@ -793,6 +800,9 @@ function initVault(vault, title = "LLM Wiki") {
   writeTextIfMissing(path.join(vault, "_templates", "entity.md"), entityTemplateFile());
   writeTextIfMissing(path.join(vault, "_templates", "comparison.md"), comparisonTemplateFile());
   writeTextIfMissing(path.join(vault, "_templates", "report.md"), reportTemplateFile());
+  if (options.dragonscale) {
+    initDragonScale(vault);
+  }
 
   return vault;
 }
@@ -800,11 +810,11 @@ function initVault(vault, title = "LLM Wiki") {
 function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (!args.vault) {
-    console.error('Usage: node scripts/wiki-init.js --vault <absolute-path> --title "Wiki Title"');
+    console.error('Usage: node scripts/wiki-init.js --vault <absolute-path> --title "Wiki Title" [--dragonscale|--no-dragonscale]');
     return 2;
   }
   try {
-    initVault(path.resolve(args.vault), args.title || "LLM Wiki");
+    initVault(path.resolve(args.vault), args.title || "LLM Wiki", { dragonscale: !args["no-dragonscale"] });
     console.log(`initialized ${path.resolve(args.vault)}`);
     return 0;
   } catch (error) {

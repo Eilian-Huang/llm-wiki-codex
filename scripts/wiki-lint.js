@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readText } = require("./lib/fs");
+const { hasDragonScale, peekAddress } = require("./lib/dragonscale");
 const { parseFrontmatter } = require("./lib/frontmatter");
 const { extractMarkdownLinks, extractWikiLinks, normalizeObsidianTarget } = require("./lib/links");
 const { COMPILED_DIRS, generateIndexes } = require("./wiki-index");
@@ -24,6 +25,7 @@ const REQUIRED_DIRS = [
 ];
 
 const REQUIRED_FILES = ["wiki/index.md", "wiki/hot.md", "wiki/log.md", "wiki/overview.md", ".raw/.manifest.json"];
+const DRAGONSCALE_ADDRESS_PATTERN = /^c-\d{6}$/;
 
 function parseArgs(argv) {
   const args = {};
@@ -57,6 +59,11 @@ function add(findings, code, severity, vault, file, message) {
   findings.push({ code, severity, file: displayFile, message });
 }
 
+function addSkipped(skipped, code, vault, file, message) {
+  const displayFile = typeof file === "string" && path.isAbsolute(file) ? rel(vault, file) : file;
+  skipped.push({ code, status: "skipped", file: displayFile, message });
+}
+
 function wikiTargets(vault) {
   const targets = new Set();
   for (const file of walkMarkdown(path.join(vault, "wiki"))) {
@@ -68,6 +75,110 @@ function wikiTargets(vault) {
 function isCompiledPage(vault, file) {
   const relative = rel(vault, file);
   return COMPILED_DIRS.some((dir) => relative.startsWith(`wiki/${dir}/`)) && !relative.endsWith("/_index.md");
+}
+
+function isDragonScalePage(vault, file, parsed) {
+  return isCompiledPage(vault, file) && parsed.data.type !== "meta" && parsed.data.type !== "fold";
+}
+
+function parseDragonScaleAddress(address) {
+  if (!DRAGONSCALE_ADDRESS_PATTERN.test(String(address || ""))) return null;
+  return Number.parseInt(String(address).slice(2), 10);
+}
+
+function lintDragonScaleState(root, findings, skipped, manifestData, wikiFiles) {
+  if (!hasDragonScale(root)) return;
+
+  const manifestAddressMap =
+    manifestData && manifestData.address_map && typeof manifestData.address_map === "object" && !Array.isArray(manifestData.address_map)
+      ? manifestData.address_map
+      : null;
+
+  const assigned = new Map();
+  let maxAssigned = 0;
+
+  for (const file of wikiFiles) {
+    const parsed = parseFrontmatter(readText(file));
+    if (!isDragonScalePage(root, file, parsed)) continue;
+
+    const relative = rel(root, file);
+    const address = parsed.data.address;
+    if (!address) {
+      add(findings, "missing-dragonscale-address", "error", root, file, "DragonScale page is missing address frontmatter.");
+      continue;
+    }
+
+    const numeric = parseDragonScaleAddress(address);
+    if (numeric === null) {
+      add(findings, "invalid-dragonscale-address", "error", root, file, `DragonScale address must match c-000001 format, got: ${address}`);
+      continue;
+    }
+
+    maxAssigned = Math.max(maxAssigned, numeric);
+    if (!assigned.has(address)) assigned.set(address, []);
+    assigned.get(address).push(file);
+
+    if (!manifestAddressMap || manifestAddressMap[relative] !== address) {
+      add(
+        findings,
+        "missing-address-map-entry",
+        "error",
+        root,
+        file,
+        `Manifest address_map is missing or inconsistent for ${relative}.`
+      );
+    }
+  }
+
+  for (const [address, files] of assigned.entries()) {
+    if (files.length < 2) continue;
+    const related = files.map((file) => rel(root, file)).sort().join(", ");
+    for (const file of files) {
+      add(
+        findings,
+        "duplicate-dragonscale-address",
+        "error",
+        root,
+        file,
+        `DragonScale address ${address} is duplicated across: ${related}`
+      );
+    }
+  }
+
+  try {
+    const nextAddress = peekAddress(root);
+    const nextValue = parseDragonScaleAddress(nextAddress);
+    if (nextValue !== null && maxAssigned >= nextValue) {
+      add(
+        findings,
+        "stale-dragonscale-counter",
+        "error",
+        root,
+        path.join(root, ".vault-meta", "address-counter.txt"),
+        `DragonScale counter is stale: next address ${nextAddress} does not advance beyond assigned address c-${String(maxAssigned).padStart(6, "0")}.`
+      );
+    }
+  } catch {
+    // Keep lint focused on the contract codes for this phase.
+  }
+
+  const thresholdsFile = path.join(root, ".vault-meta", "tiling-thresholds.json");
+  if (!fs.existsSync(thresholdsFile) || !fs.statSync(thresholdsFile).isFile()) return;
+  try {
+    const parsed = JSON.parse(readText(thresholdsFile));
+    const tiling = parsed && parsed.semantic_tiling;
+    if (tiling && tiling.status === "skipped") {
+      addSkipped(
+        skipped,
+        "semantic-tiling-skipped",
+        root,
+        thresholdsFile,
+        tiling.reason || "Semantic tiling is skipped because local embeddings are unavailable."
+      );
+    }
+  } catch {
+    // Ignore malformed optional threshold metadata here.
+  }
 }
 
 function resolveMarkdownHref(baseFile, href) {
@@ -98,7 +209,9 @@ function findEmptySections(text) {
 
 function lintVault(vault) {
   const findings = [];
+  const skipped = [];
   const root = path.resolve(vault);
+  let manifestData = null;
 
   for (const dir of REQUIRED_DIRS) {
     const target = path.join(root, dir);
@@ -112,8 +225,8 @@ function lintVault(vault) {
   const manifest = path.join(root, ".raw", ".manifest.json");
   if (fs.existsSync(manifest)) {
     try {
-      const parsed = JSON.parse(readText(manifest));
-      if (!Array.isArray(parsed.sources)) add(findings, "invalid-manifest", "error", root, manifest, "Manifest must contain a sources array.");
+      manifestData = JSON.parse(readText(manifest));
+      if (!Array.isArray(manifestData.sources)) add(findings, "invalid-manifest", "error", root, manifest, "Manifest must contain a sources array.");
     } catch {
       add(findings, "invalid-manifest", "error", root, manifest, "Manifest is not valid JSON.");
     }
@@ -217,7 +330,9 @@ function lintVault(vault) {
     }
   }
 
-  return { ok: findings.length === 0, findings };
+  lintDragonScaleState(root, findings, skipped, manifestData, wikiFiles);
+
+  return { ok: findings.length === 0, findings, skipped };
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -228,8 +343,11 @@ function main(argv = process.argv.slice(2)) {
   }
   const result = lintVault(path.resolve(args.vault));
   if (args.json) console.log(JSON.stringify(result, null, 2));
-  else if (result.ok) console.log("ok");
-  else for (const finding of result.findings) console.log(`${finding.severity} ${finding.code} ${finding.file}: ${finding.message}`);
+  else {
+    if (result.ok) console.log("ok");
+    else for (const finding of result.findings) console.log(`${finding.severity} ${finding.code} ${finding.file}: ${finding.message}`);
+    for (const item of result.skipped || []) console.log(`skipped ${item.code} ${item.file}: ${item.message}`);
+  }
   return result.ok ? 0 : 1;
 }
 

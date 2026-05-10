@@ -1,0 +1,141 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { initVault } = require("../scripts/wiki-init");
+const { lintVault } = require("../scripts/wiki-lint");
+
+const REPO_ROOT = path.resolve(__dirname, "..");
+
+function tempDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "llm-wiki-codex-research-"));
+}
+
+function write(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, "utf8");
+}
+
+function runCli(vault, ...args) {
+  return spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "wiki-research.js"), "--vault", vault, ...args], {
+    encoding: "utf8"
+  });
+}
+
+test("research plan exposes deterministic lane counts and DragonScale boundary status", () => {
+  const plainVault = tempDir();
+  initVault(plainVault, "Plain Research Wiki");
+
+  const defaultPlan = runCli(plainVault, "plan", "--topic", "Creatine", "--json");
+  assert.equal(defaultPlan.status, 0);
+  const defaultPayload = JSON.parse(defaultPlan.stdout);
+  assert.equal(defaultPayload.mode, "plan");
+  assert.equal(defaultPayload.topic, "Creatine");
+  assert.deepEqual(defaultPayload.lanes.map((lane) => lane.name), ["academic", "technical", "applied", "trends", "contrarian"]);
+  assert.equal(defaultPayload.sourceBudget.total, 5);
+  assert.deepEqual(defaultPayload.dragonscale.boundary, {
+    status: "skipped",
+    reason: "DragonScale is not initialized for this vault.",
+    suggestions: []
+  });
+
+  const dragonVault = tempDir();
+  initVault(dragonVault, "Dragon Research Wiki", { dragonscale: true });
+  write(
+    path.join(dragonVault, "wiki", "concepts", "alpha.md"),
+    "---\ntype: concept\ntitle: Alpha\ncreated: 2026-05-10\nupdated: 2026-05-10\ntags: []\nsummary: Edge page.\nprovenance:\n  raw:\n    - .raw/notes/alpha.md\naddress: c-000001\n---\n# Alpha\n\n[[beta]] [[gamma]]\n"
+  );
+  write(path.join(dragonVault, ".raw", "notes", "alpha.md"), "---\ntype: raw_source\n---\nAlpha\n");
+  write(
+    path.join(dragonVault, "wiki", "entities", "beta.md"),
+    "---\ntype: entity\ntitle: Beta\ncreated: 2026-05-10\nupdated: 2026-05-09\ntags: []\nsummary: Beta page.\nprovenance:\n  raw:\n    - .raw/notes/alpha.md\naddress: c-000002\n---\n# Beta\n\n[[gamma]]\n"
+  );
+  write(
+    path.join(dragonVault, "wiki", "reports", "gamma.md"),
+    "---\ntype: report\ntitle: Gamma\ncreated: 2026-05-10\nupdated: 2026-05-08\ntags: []\nsummary: Gamma page.\nprovenance:\n  raw:\n    - .raw/notes/alpha.md\naddress: c-000003\n---\n# Gamma\n\n"
+  );
+
+  const deepPlan = runCli(dragonVault, "plan", "--topic", "Creatine", "--deep", "--sources", "9", "--json");
+  assert.equal(deepPlan.status, 0);
+  const deepPayload = JSON.parse(deepPlan.stdout);
+  assert.deepEqual(deepPayload.lanes.map((lane) => lane.name), [
+    "academic",
+    "technical",
+    "applied",
+    "trends",
+    "contrarian",
+    "historical",
+    "adjacent",
+    "data"
+  ]);
+  assert.equal(deepPayload.sourceBudget.total, 9);
+  assert.equal(deepPayload.dragonscale.boundary.status, "available");
+  assert.equal(Array.isArray(deepPayload.dragonscale.boundary.suggestions), true);
+  assert.equal(deepPayload.dragonscale.boundary.suggestions.length > 0, true);
+  assert.deepEqual(Object.keys(deepPayload.dragonscale.boundary.suggestions[0]).sort(), [
+    "file",
+    "score",
+    "suggestion",
+    "title",
+    "updated"
+  ]);
+});
+
+test("run-local ingests multiple sources, writes one report, and stays lint-compatible in a DragonScale vault", () => {
+  const vault = tempDir();
+  initVault(vault, "Local Research Wiki", { dragonscale: true });
+
+  const sourceOne = path.join(vault, "sources", "a-creatine.md");
+  const sourceTwo = path.join(vault, "sources", "b-beta-alanine.md");
+  write(sourceOne, "# Creatine\n\nCreatine supports repeat high-intensity exercise.\n");
+  write(sourceTwo, "# Beta-Alanine\n\nBeta-alanine supports muscular endurance.\n");
+
+  const result = runCli(
+    vault,
+    "run-local",
+    "--topic",
+    "Performance Supplements",
+    "--source",
+    sourceOne,
+    "--source",
+    sourceTwo,
+    "--deep",
+    "--json"
+  );
+  assert.equal(result.status, 0, result.stderr);
+
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.mode, "run-local");
+  assert.equal(payload.topic, "Performance Supplements");
+  assert.equal(payload.deep, true);
+  assert.equal(payload.ingested.length, 2);
+  assert.equal(payload.plan.lanes.length, 8);
+  assert.equal(payload.report.pageRelative, "wiki/reports/research-performance-supplements.md");
+  assert.equal(payload.lint.ok, true);
+
+  const reportText = fs.readFileSync(path.join(vault, payload.report.pageRelative), "utf8");
+  assert.match(reportText, /^address: c-000003$/m);
+  assert.match(reportText, /## Deterministic Scope/);
+  assert.match(reportText, /local `--source` files only/);
+  assert.match(reportText, /\.raw\/notes\/a-creatine\.md/);
+  assert.match(reportText, /\.raw\/notes\/b-beta-alanine\.md/);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
+  assert.equal(manifest.sources.length, 2);
+  assert.deepEqual(Object.keys(manifest.address_map).sort(), [
+    "wiki/reports/research-performance-supplements.md",
+    "wiki/sources/a-creatine.md",
+    "wiki/sources/b-beta-alanine.md"
+  ]);
+  assert.equal(manifest.address_map["wiki/reports/research-performance-supplements.md"], "c-000003");
+
+  const lint = lintVault(vault);
+  const relevantFindings = lint.findings.filter(
+    (finding) => !(finding.code === "empty-section" && finding.file === "wiki/index.md")
+  );
+  assert.deepEqual(relevantFindings, []);
+});

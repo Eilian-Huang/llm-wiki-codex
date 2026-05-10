@@ -3,6 +3,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { hasDragonScale, reserveAddress } = require("./lib/dragonscale");
 const { parseFrontmatter, stringifyFrontmatter } = require("./lib/frontmatter");
 const { pathExists, readJson, readText, writeJson, writeText } = require("./lib/fs");
 const { slugify } = require("./lib/slug");
@@ -99,7 +100,7 @@ function buildRawContent(title, sourcePath, sourceBody) {
   );
 }
 
-function buildCompiledSourceContent(title, summary, sourcePath, rawRelative) {
+function buildCompiledSourceContent(title, summary, sourcePath, rawRelative, address) {
   const body = [
     `# ${title}`,
     "",
@@ -116,18 +117,31 @@ function buildCompiledSourceContent(title, summary, sourcePath, rawRelative) {
     `- ${rawRelative}`,
     ""
   ].join("\n");
+  const frontmatter = {
+    type: "source",
+    title,
+    created: today(),
+    updated: today(),
+    tags: [],
+    summary,
+    provenance: { raw: [rawRelative] }
+  };
+  if (address) {
+    frontmatter.address = address;
+  }
   return stringifyFrontmatter(
-    {
-      type: "source",
-      title,
-      created: today(),
-      updated: today(),
-      tags: [],
-      summary,
-      provenance: { raw: [rawRelative] }
-    },
+    frontmatter,
     body
   );
+}
+
+function readExistingAddress(compiledFile) {
+  if (!pathExists(compiledFile)) return null;
+  const existing = parseFrontmatter(readText(compiledFile)).data.address;
+  if (typeof existing === "string" && /^c-\d{6}$/.test(existing)) {
+    return existing;
+  }
+  return null;
 }
 
 function ingestSource(vault, sourceFile, title) {
@@ -145,13 +159,14 @@ function ingestSource(vault, sourceFile, title) {
   const compiledFile = path.join(root, compiledRelative);
   const sourceBody = readText(absoluteSource);
   const rawContent = buildRawContent(resolvedTitle, absoluteSource, sourceBody);
+  const address = hasDragonScale(root) ? readExistingAddress(compiledFile) || reserveAddress(root) : null;
 
   if (!pathExists(rawFile)) {
     writeText(rawFile, rawContent);
   }
 
   const summary = summarize(sourceBody, `${resolvedTitle} source record.`);
-  writeText(compiledFile, buildCompiledSourceContent(resolvedTitle, summary, absoluteSource, rawRelative));
+  writeText(compiledFile, buildCompiledSourceContent(resolvedTitle, summary, absoluteSource, rawRelative, address));
 
   const { file: manifestFile, parsed: manifest } = loadManifest(root);
   const nextEntry = {
@@ -164,7 +179,18 @@ function ingestSource(vault, sourceFile, title) {
   const nextSources = manifest.sources.filter((entry) => entry.raw !== rawRelative);
   nextSources.push(nextEntry);
   nextSources.sort((left, right) => left.raw.localeCompare(right.raw));
-  writeJson(manifestFile, { ...manifest, sources: nextSources });
+  const nextManifest = { ...manifest, sources: nextSources };
+  if (address) {
+    const priorAddressMap =
+      manifest.address_map && typeof manifest.address_map === "object" && !Array.isArray(manifest.address_map)
+        ? manifest.address_map
+        : {};
+    nextManifest.address_map = {
+      ...priorAddressMap,
+      [compiledRelative]: address
+    };
+  }
+  writeJson(manifestFile, nextManifest);
 
   appendLogEntry(root, "ingest", slug, resolvedTitle, compiledRelative);
   appendHotEntry(root, `ingested [[${slug}|${resolvedTitle}]] from \`${toPosix(absoluteSource)}\`.`);

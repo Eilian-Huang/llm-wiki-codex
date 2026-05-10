@@ -40,6 +40,8 @@ Registry schema:
 
 `--wiki nutrition` selects the `nutrition` named vault. It does not select a domain folder, namespace, or llm-wiki topic hub entry.
 
+A Codex-only first-run helper may create or update this registry and initialize the target vault in one local flow. The helper is a Node utility script, not a multi-runtime installer and not an Obsidian plugin installer. It must preserve existing registry entries and require absolute vault paths.
+
 ## Vault Structure
 
 Each named vault keeps a claude-obsidian style layout:
@@ -79,7 +81,7 @@ The first-version init baseline may include vault-local Obsidian configuration f
 
 The product root should not ship as a populated demo vault. Domain pages under `wiki/concepts/`, `wiki/entities/`, `wiki/comparisons/`, `wiki/questions/`, `wiki/sources/`, and `wiki/reports/` are created in the target vault through ingest, query save offers, and research.
 
-First-version `/wiki init` does not create `.vault-meta/`. That directory is reserved for the optional DragonScale extension, where address counters, rollout metadata, and semantic tiling thresholds become meaningful.
+First-version `/wiki init` did not create `.vault-meta/`. V2 enables DragonScale by default and creates `.vault-meta/` as vault-local state for address counters, rollout metadata, fold state, and semantic tiling thresholds. A compatibility escape hatch may preserve V1-style init for tests and migrations, but it is not the default user path.
 
 ## Source And Wiki Layers
 
@@ -166,6 +168,8 @@ Research outputs:
 
 Deterministic helper scripts may file postconditions from already-available source material. They do not replace the multi-agent research judgment in the skill; they make the resulting writes testable.
 
+V2 adds a deterministic local-source research orchestration substrate. It can plan research lanes, ingest source files already available to Codex, write one compiled research report, and refresh indexes/log/hot/lint. It does not claim to perform live web research by itself; live source gathering remains part of the agentic `/wiki research` workflow.
+
 ## Query
 
 `/wiki query` answers from the wiki and proactively asks whether durable, high-value answers should be filed into `wiki/questions/`. It does not silently write every answer. Do not introduce explicit save or no-save query flags in the first version.
@@ -201,12 +205,28 @@ First-version lint is structural provenance lint. It checks:
 
 It does not perform fresh web fact-checking or full truth-seeking audit.
 
-DragonScale memory checks are a desired second-version optional extension, not part of first-version lint.
+DragonScale memory checks are V2 default behavior, not first-version lint. External-service-dependent checks such as semantic tiling should skip with an explicit status when local dependencies are unavailable.
+
+## DragonScale V2
+
+DragonScale is the default V2 memory layer. It adds:
+
+- vault-local `.vault-meta/` state
+- deterministic page addresses
+- extractive log folds under `wiki/folds/`
+- DragonScale-aware lint for address and metadata consistency
+- boundary-first research topic suggestions
+- semantic tiling checks when local embedding dependencies are available
+
+DragonScale remains Codex-only and vault-local. It must not introduce multi-runtime packaging, global Obsidian setup, or live Obsidian automation.
+
+When DragonScale is enabled, all newly written compiled pages must either preserve an existing valid address or reserve a new one through the single-writer helper path, then update `.raw/.manifest.json.address_map`.
 
 ## Implementation Constraints
 
-- Ship primarily as a Codex plugin.
+- Ship only as a Codex plugin.
 - Keep `AGENTS.md` as a portable protocol fallback.
+- Do not implement multi-runtime packaging, generated prompt mirrors, `.claude-plugin/`, `.windsurf/`, or editor-specific compatibility bundles.
 - Use Node.js utility scripts for deterministic file operations.
 - First-version Node scripts use zero npm dependencies.
 - Research orchestration remains in skill instructions; scripts handle deterministic validation and file maintenance.

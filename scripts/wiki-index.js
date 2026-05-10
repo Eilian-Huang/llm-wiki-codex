@@ -7,6 +7,7 @@ const { ensureDir, readText, writeText } = require("./lib/fs");
 const { parseFrontmatter } = require("./lib/frontmatter");
 
 const COMPILED_DIRS = ["sources", "entities", "concepts", "comparisons", "questions", "domains", "theses", "reports"];
+const OPTIONAL_COMPILED_DIRS = ["folds"];
 
 function parseArgs(argv) {
   const args = {};
@@ -61,6 +62,14 @@ function table(title, rows) {
   ].join("\n");
 }
 
+function indexDirs(vault) {
+  const wikiRoot = path.join(vault, "wiki");
+  return [
+    ...COMPILED_DIRS,
+    ...OPTIONAL_COMPILED_DIRS.filter((dirName) => fs.existsSync(path.join(wikiRoot, dirName)))
+  ];
+}
+
 function buildSubIndex(vault, dirName) {
   const wikiRoot = path.join(vault, "wiki");
   const dir = path.join(wikiRoot, dirName);
@@ -71,7 +80,7 @@ function buildSubIndex(vault, dirName) {
 function buildMasterIndex(vault) {
   const wikiRoot = path.join(vault, "wiki");
   const lines = ["# Wiki Index", ""];
-  for (const dirName of COMPILED_DIRS) {
+  for (const dirName of indexDirs(vault)) {
     const dir = path.join(wikiRoot, dirName);
     const rows = listMarkdown(dir).map((file) => pageRow(file, wikiRoot, wikiRoot).row);
     lines.push(`## ${dirName}`, "", "| File | Summary | Tags | Updated |", "|------|---------|------|---------|", ...rows, "");
@@ -84,7 +93,7 @@ function generateIndexes(vault, { write = true } = {}) {
   ensureDir(wikiRoot);
   const outputs = new Map();
   outputs.set(path.join(wikiRoot, "index.md"), buildMasterIndex(vault));
-  for (const dirName of COMPILED_DIRS) {
+  for (const dirName of indexDirs(vault)) {
     const dir = path.join(wikiRoot, dirName);
     ensureDir(dir);
     outputs.set(path.join(dir, "_index.md"), `${buildSubIndex(vault, dirName)}\n`);
@@ -115,4 +124,4 @@ if (require.main === module) {
   process.exitCode = main();
 }
 
-module.exports = { COMPILED_DIRS, generateIndexes, buildMasterIndex };
+module.exports = { COMPILED_DIRS, OPTIONAL_COMPILED_DIRS, generateIndexes, buildMasterIndex };

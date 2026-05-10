@@ -21,11 +21,30 @@ cd D:\Code\llm-wiki-codex
 New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.codex\skills\llm-wiki-codex" -Target (Join-Path (Get-Location) "skills")
 ```
 
-The repo also includes `.codex-plugin/plugin.json` for plugin packaging metadata. The plugin is the intended distribution shape; the symlink is the local development path.
+The repo also includes `.codex-plugin/plugin.json` for Codex packaging metadata. The symlink is the local development path. Do not add multi-runtime packaging or runtime mirrors.
 
-## 2. Configure Named Vaults
+## 2. First-Run Setup
 
-Create the registry file:
+The fastest setup path is the one-shot helper:
+
+```powershell
+node scripts/wiki-setup.js --wiki nutrition --vault D:\Wikis\nutrition --title "Nutrition Wiki"
+```
+
+This command:
+
+- creates or updates `~/.config/llm-wiki-codex/vaults.json`
+- preserves existing registry entries
+- sets the new wiki as default when the registry is new
+- initializes the target vault
+- refreshes indexes
+- runs lint
+
+Add `--default` if you want to switch an existing registry default to the wiki you are setting up. Add `--no-dragonscale` only for deliberate V1-style compatibility or migration work.
+
+## 3. Configure Named Vaults Manually
+
+If you prefer to manage the registry directly, create:
 
 ```text
 C:\Users\<you>\.config\llm-wiki-codex\vaults.json
@@ -57,7 +76,7 @@ Resolve one alias:
 node scripts/wiki-registry.js resolve --wiki nutrition --registry C:\Users\you\.config\llm-wiki-codex\vaults.json
 ```
 
-## 3. Initialize A Vault
+## 4. Initialize A Vault
 
 In Codex, use:
 
@@ -68,16 +87,29 @@ In Codex, use:
 Or run the deterministic helper directly:
 
 ```powershell
+node scripts/wiki-setup.js --wiki nutrition --vault D:\Wikis\nutrition --title "Nutrition Wiki"
 node scripts/wiki-init.js --vault D:\Wikis\nutrition --title "Nutrition Wiki"
 node scripts/wiki-index.js --vault D:\Wikis\nutrition
 node scripts/wiki-lint.js --vault D:\Wikis\nutrition
 ```
 
+Use `wiki-setup.js` when you want registry update plus vault initialization in one deterministic command. Use `wiki-init.js` when the registry is already correct and you only need vault-local assets.
+
 Initialization writes only inside the target vault. It creates `.raw/`, `wiki/`, `_templates/`, `_attachments/`, vault-local `.obsidian/` config, starter canvases, a dashboard, and a vault-local `AGENTS.md`. It does not install Obsidian community plugins or change global Obsidian settings.
+
+V2 `wiki init` creates `.vault-meta/` by default. Inspect or maintain DragonScale state with:
+
+```powershell
+node scripts/wiki-dragonscale.js --vault <vault> status
+node scripts/wiki-dragonscale.js --vault <vault> init
+node scripts/wiki-dragonscale.js --vault <vault> address --peek
+```
+
+Use `node scripts/wiki-init.js --vault <vault> --title "Wiki" --no-dragonscale` only for deliberate V1-style compatibility tests or migration work.
 
 Open the initialized vault folder in Obsidian.
 
-## 4. Use The Wiki
+## 5. Use The Wiki
 
 ```text
 /wiki ingest D:\Downloads\source.md --wiki nutrition
@@ -88,6 +120,15 @@ Open the initialized vault folder in Obsidian.
 ```
 
 `/wiki query` is read-only unless you accept the save offer for a durable answer. `/wiki research` writes through by default unless you use `--plan`.
+
+For deterministic local-source research postconditions, use:
+
+```powershell
+node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
+```
+
+`run-local` only orchestrates files already available to Codex. It does not replace live source gathering in the agentic research workflow.
 
 ## Verification
 
@@ -103,6 +144,4 @@ If the local environment supports Node test workers, this should also pass:
 node --test tests
 ```
 
-## Current Simplification Gap
-
-The current local setup still requires manually creating `vaults.json`. The intended improvement is a first-run helper that registers a named vault and initializes it in one flow, while still preserving multi-vault support.
+The helper keeps the product Codex-only and local. It does not add editor-specific packaging, prompt mirrors, or any non-Node runtime layer.

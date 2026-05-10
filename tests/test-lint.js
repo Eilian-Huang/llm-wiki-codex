@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { initVault } = require("../scripts/wiki-init");
+const { initDragonScale, reserveAddress } = require("../scripts/lib/dragonscale");
 const { generateIndexes } = require("../scripts/wiki-index");
 const { lintVault } = require("../scripts/wiki-lint");
 
@@ -18,37 +19,83 @@ function write(file, text) {
   fs.writeFileSync(file, text, "utf8");
 }
 
-function validVault() {
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+function writeJson(file, value) {
+  write(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function validVault(options = {}) {
+  const dragonscale = Boolean(options.dragonscale);
   const vault = tempDir();
   initVault(vault, "Lint Wiki");
+  if (dragonscale) initDragonScale(vault);
+
+  const addresses = dragonscale
+    ? {
+        source: reserveAddress(vault),
+        concept: reserveAddress(vault),
+        entity: reserveAddress(vault),
+        report: reserveAddress(vault)
+      }
+    : {};
+
   write(
     path.join(vault, ".raw/articles/2026-source.md"),
     `---\ntype: raw_source\ntitle: "Examine Creatine Guide"\nsource_url: "https://example.com/creatine"\nsource_type: article\ningested_at: 2026-05-07T00:00:00+08:00\ncredibility: medium\nresearch_session: "2026-05-07-creatine"\nretrieved_by: "academic"\nclaims:\n  - "Creatine is widely studied."\n---\n# Raw Source\n`
   );
   const provenance = `provenance:\n  raw:\n    - ".raw/articles/2026-source.md"`;
+  const addressLine = (value) => (value ? `address: ${value}\n` : "");
   write(
     path.join(vault, "wiki/sources/Examine-Creatine-Guide.md"),
-    `---\ntype: source\ntitle: "Examine Creatine Guide"\ncreated: 2026-05-07\nupdated: 2026-05-07\ntags: [nutrition]\nsummary: "Source summary."\n${provenance}\n---\n# Examine Creatine Guide\n\nMentions [[Creatine]] and [[Examine]].\n`
+    `---\ntype: source\ntitle: "Examine Creatine Guide"\ncreated: 2026-05-07\nupdated: 2026-05-07\n${addressLine(addresses.source)}tags: [nutrition]\nsummary: "Source summary."\n${provenance}\n---\n# Examine Creatine Guide\n\nMentions [[Creatine]] and [[Examine]].\n`
   );
   write(
     path.join(vault, "wiki/concepts/Creatine.md"),
-    `---\ntype: concept\ntitle: "Creatine"\ncreated: 2026-05-07\nupdated: 2026-05-07\ntags: [nutrition]\nsummary: "Concept summary."\n${provenance}\n---\n# Creatine\n\nSee [[Examine-Creatine-Guide|Examine Creatine Guide]] and [[Protein-Timing]].\n`
+    `---\ntype: concept\ntitle: "Creatine"\ncreated: 2026-05-07\nupdated: 2026-05-07\n${addressLine(addresses.concept)}tags: [nutrition]\nsummary: "Concept summary."\n${provenance}\n---\n# Creatine\n\nSee [[Examine-Creatine-Guide|Examine Creatine Guide]] and [[Protein-Timing]].\n`
   );
   write(
     path.join(vault, "wiki/entities/Examine.md"),
-    `---\ntype: entity\ntitle: "Examine"\ncreated: 2026-05-07\nupdated: 2026-05-07\ntags: [nutrition]\nsummary: "Entity summary."\n${provenance}\n---\n# Examine\n\nConnected to [[Examine-Creatine-Guide|Examine Creatine Guide]].\n`
+    `---\ntype: entity\ntitle: "Examine"\ncreated: 2026-05-07\nupdated: 2026-05-07\n${addressLine(addresses.entity)}tags: [nutrition]\nsummary: "Entity summary."\n${provenance}\n---\n# Examine\n\nConnected to [[Examine-Creatine-Guide|Examine Creatine Guide]].\n`
   );
   write(
     path.join(vault, "wiki/reports/Protein-Timing.md"),
-    `---\ntype: report\ntitle: "Protein Timing"\ncreated: 2026-05-07\nupdated: 2026-05-07\ntags: [nutrition]\nsummary: "Report summary."\n${provenance}\n---\n# Protein Timing\n\nLinks: [[Creatine]], [[Examine]], [[Examine-Creatine-Guide|Examine Creatine Guide]].\n\nSource path: wiki/sources/Examine-Creatine-Guide.md ([source](../sources/Examine-Creatine-Guide.md)).\nConcept path: wiki/concepts/Creatine.md ([concept](../concepts/Creatine.md)).\nEntity path: wiki/entities/Examine.md ([entity](../entities/Examine.md)).\n`
+    `---\ntype: report\ntitle: "Protein Timing"\ncreated: 2026-05-07\nupdated: 2026-05-07\n${addressLine(addresses.report)}tags: [nutrition]\nsummary: "Report summary."\n${provenance}\n---\n# Protein Timing\n\nLinks: [[Creatine]], [[Examine]], [[Examine-Creatine-Guide|Examine Creatine Guide]].\n\nSource path: wiki/sources/Examine-Creatine-Guide.md ([source](../sources/Examine-Creatine-Guide.md)).\nConcept path: wiki/concepts/Creatine.md ([concept](../concepts/Creatine.md)).\nEntity path: wiki/entities/Examine.md ([entity](../entities/Examine.md)).\n`
   );
+
+  if (dragonscale) {
+    const manifestFile = path.join(vault, ".raw/.manifest.json");
+    const manifest = readJson(manifestFile);
+    manifest.address_map = {
+      "wiki/sources/Examine-Creatine-Guide.md": addresses.source,
+      "wiki/concepts/Creatine.md": addresses.concept,
+      "wiki/entities/Examine.md": addresses.entity,
+      "wiki/reports/Protein-Timing.md": addresses.report
+    };
+    writeJson(manifestFile, manifest);
+  }
+
   generateIndexes(vault);
   return vault;
 }
 
 test("valid structural vault has no lint findings", () => {
   const result = lintVault(validVault());
-  assert.deepEqual(result, { ok: true, findings: [] });
+  assert.deepEqual(result, { ok: true, findings: [], skipped: [] });
+});
+
+test("DragonScale absent keeps baseline lint stable", () => {
+  const result = lintVault(validVault());
+  assert.deepEqual(result, { ok: true, findings: [], skipped: [] });
+});
+
+test("DragonScale valid vault reports semantic tiling as skipped without failing lint", () => {
+  const result = lintVault(validVault({ dragonscale: true }));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.ok(result.skipped.some((item) => item.code === "semantic-tiling-skipped" && item.status === "skipped"));
 });
 
 test("detects missing frontmatter and provenance", () => {
@@ -105,4 +152,39 @@ test("detects duplicate wiki filename stems and empty sections", () => {
   assert.ok(result.findings.some((finding) => finding.code === "duplicate-wiki-filename-stem" && finding.file === "wiki/concepts/Creatine.md"));
   assert.ok(result.findings.some((finding) => finding.code === "duplicate-wiki-filename-stem" && finding.file === "wiki/reports/Creatine.md"));
   assert.ok(result.findings.some((finding) => finding.code === "empty-section" && finding.file === "wiki/concepts/Creatine.md"));
+});
+
+test("detects DragonScale address, counter, and manifest issues when DragonScale is enabled", () => {
+  const vault = validVault({ dragonscale: true });
+
+  write(
+    path.join(vault, "wiki/entities/Examine.md"),
+    `---\ntype: entity\ntitle: "Examine"\ncreated: 2026-05-07\nupdated: 2026-05-07\ntags: [nutrition]\nsummary: "Entity summary."\nprovenance:\n  raw:\n    - ".raw/articles/2026-source.md"\n---\n# Examine\n\nConnected to [[Examine-Creatine-Guide|Examine Creatine Guide]].\n`
+  );
+
+  write(
+    path.join(vault, "wiki/concepts/Creatine.md"),
+    `---\ntype: concept\ntitle: "Creatine"\ncreated: 2026-05-07\nupdated: 2026-05-07\naddress: c-123\ntags: [nutrition]\nsummary: "Concept summary."\nprovenance:\n  raw:\n    - ".raw/articles/2026-source.md"\n---\n# Creatine\n\nSee [[Examine-Creatine-Guide|Examine Creatine Guide]] and [[Protein-Timing]].\n`
+  );
+
+  write(
+    path.join(vault, "wiki/reports/Protein-Timing.md"),
+    `---\ntype: report\ntitle: "Protein Timing"\ncreated: 2026-05-07\nupdated: 2026-05-07\naddress: c-000001\ntags: [nutrition]\nsummary: "Report summary."\nprovenance:\n  raw:\n    - ".raw/articles/2026-source.md"\n---\n# Protein Timing\n\nLinks: [[Creatine]], [[Examine]], [[Examine-Creatine-Guide|Examine Creatine Guide]].\n\nSource path: wiki/sources/Examine-Creatine-Guide.md ([source](../sources/Examine-Creatine-Guide.md)).\nConcept path: wiki/concepts/Creatine.md ([concept](../concepts/Creatine.md)).\nEntity path: wiki/entities/Examine.md ([entity](../entities/Examine.md)).\n`
+  );
+
+  write(path.join(vault, ".vault-meta/address-counter.txt"), "1\n");
+  const manifestFile = path.join(vault, ".raw/.manifest.json");
+  const manifest = readJson(manifestFile);
+  delete manifest.address_map["wiki/sources/Examine-Creatine-Guide.md"];
+  writeJson(manifestFile, manifest);
+
+  const result = lintVault(vault);
+  const codes = new Set(result.findings.map((finding) => finding.code));
+  assert.equal(result.ok, false);
+  assert.equal(codes.has("missing-dragonscale-address"), true);
+  assert.equal(codes.has("invalid-dragonscale-address"), true);
+  assert.equal(codes.has("duplicate-dragonscale-address"), true);
+  assert.equal(codes.has("stale-dragonscale-counter"), true);
+  assert.equal(codes.has("missing-address-map-entry"), true);
+  assert.ok(result.skipped.some((item) => item.code === "semantic-tiling-skipped"));
 });

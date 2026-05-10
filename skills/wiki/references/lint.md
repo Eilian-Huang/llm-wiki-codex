@@ -24,3 +24,5 @@ node scripts/wiki-lint.js --vault <absolute-path> --json
 ```
 
 This lint does not perform external fact checking, stale-claim adjudication, semantic tiling, or DragonScale validation in the first version.
+
+In V2, DragonScale validation is default-on when `.vault-meta/` exists. Address and metadata checks should run as baseline lint. Semantic tiling should run when local embedding dependencies are available and otherwise report an explicit skipped status.

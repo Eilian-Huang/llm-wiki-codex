@@ -3,7 +3,7 @@ name: wiki-ingest
 description: >
   Operation surface for /wiki ingest. Resolves a named vault, reads hot cache and
   index first, preserves immutable raw provenance, compiles linked wiki pages, and
-  closes with index, log, hot-cache, and lint updates.
+  closes with index, log, hot-cache, lint, and V2 DragonScale updates when present.
 ---
 
 # Wiki Ingest
@@ -17,6 +17,7 @@ Load these before acting:
 
 - `../wiki/references/commands.md`
 - `../wiki/references/frontmatter.md`
+- `../wiki/references/dragonscale.md`
 - `../wiki/references/vault-structure.md`
 
 ## Prelude
@@ -39,6 +40,7 @@ Load these before acting:
 6. Create or update linked concept, entity, comparison, domain, or report pages only when the source adds durable knowledge.
 7. Use dual links for compiled cross-references when practical.
 8. Record contradictions instead of silently overwriting earlier claims.
+9. When `.vault-meta/` exists, keep DragonScale state vault-local and single-writer. Address reservation belongs to the parent operation, not parallel subagents.
 
 ## Batch Ingest
 
@@ -49,7 +51,8 @@ When the user provides multiple sources or asks to ingest everything pending:
 3. Each subagent may create or update source, concept, entity, comparison, or report pages, but it must not mutate `.raw/`.
 4. Each subagent must not update `wiki/index.md`, `wiki/log.md`, or `wiki/hot.md`; the parent operation owns those shared closeout files.
 5. The parent operation merges subagent summaries, resolves duplicate-page proposals, refreshes indexes, appends one operation log entry, refreshes hot cache, and runs lint.
-6. If a future DragonScale address allocator is present, keep address assignment single-writer in the parent operation.
+6. In V2, DragonScale address assignment is default-on when the vault has `.vault-meta/`; keep address assignment single-writer in the parent operation.
+7. If the batch spans boundary-heavy research topics, use `../wiki/references/dragonscale.md` to guide follow-up suggestions, but do not turn it into automatic content generation.
 
 Subagent report format:
 
@@ -76,3 +79,4 @@ After any write:
 - Do not skip the hot-cache prelude, even for a single-file ingest.
 - Do not create duplicate compiled pages when an existing wiki page should be updated.
 - Do not treat ingest as chat-only summarization; the goal is durable vault state.
+- Do not let parallel workers reserve DragonScale addresses or mutate shared `.vault-meta/` files.

@@ -3,7 +3,7 @@ name: wiki-lint
 description: >
   Operation surface for /wiki lint. Resolves a named vault, reads hot cache and
   index first, runs structural provenance lint, and re-closes with index, log,
-  hot-cache, and lint when lint-driven fixes modify the vault.
+  hot-cache, lint, and V2 DragonScale checks when lint-driven fixes modify the vault.
 ---
 
 # Wiki Lint
@@ -18,6 +18,7 @@ Load these before acting:
 
 - `../wiki/references/commands.md`
 - `../wiki/references/lint.md`
+- `../wiki/references/dragonscale.md`
 
 ## Prelude
 
@@ -32,6 +33,7 @@ Load these before acting:
 3. Group findings by structural issues, provenance issues, stale indexes, hot-cache bounds, orphan pages, and report-linkage gaps.
 4. If the user wants fixes and they are safe, repair the affected vault pages directly.
 5. After fixes, re-run lint to confirm the remaining issue set.
+6. When `.vault-meta/` exists, use `../wiki/references/dragonscale.md` to interpret address, fold, and semantic-tiling findings.
 
 ## Deep Health Sweep
 
@@ -46,7 +48,8 @@ For broad "health check", "wiki audit", "find orphans", or large post-ingest rev
    - contradictory claims that need explicit callouts
 3. Produce a report under `wiki/meta/lint-report-YYYY-MM-DD.md` only when the user asked for a durable report.
 4. Do not auto-fix deep-sweep findings unless the user asks for fixes after seeing the report.
-5. If future DragonScale helpers are present, treat address validation and semantic tiling as opt-in checks and report their status separately from baseline lint.
+5. In V2, treat DragonScale address and metadata validation as default lint checks when `.vault-meta/` exists. Semantic tiling is default in intent but dependency-aware: report skipped status when local embedding prerequisites are unavailable.
+6. Treat a semantic-tiling skip as a successful dependency gate, not as a vault failure.
 
 Report shape:
 
@@ -76,3 +79,4 @@ If lint causes vault writes:
 - Do not claim lint performs external fact checking.
 - Do not skip the hot-cache prelude just because lint is mostly structural.
 - Do not make destructive cleanup changes without explicit direction.
+- Do not downgrade a dependency-aware semantic tiling skip into a hard failure.

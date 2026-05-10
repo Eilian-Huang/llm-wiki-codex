@@ -43,6 +43,7 @@ test("workflow helpers create deterministic postconditions and remain lint-compa
   assert.match(sourcePageText, new RegExp(`created: ${today}`));
   assert.match(sourcePageText, new RegExp(`updated: ${today}`));
   assert.match(sourcePageText, /provenance:\n  raw:\n    - \.raw\/notes\/sample-source\.md/);
+  assert.doesNotMatch(sourcePageText, /^address: c-\d{6}$/m);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
   assert.equal(manifest.sources.length, 1);
@@ -114,4 +115,96 @@ test("workflow helpers create deterministic postconditions and remain lint-compa
     (finding) => !(finding.code === "empty-section" && finding.file === "wiki/index.md")
   );
   assert.deepEqual(relevantFindings, []);
+});
+
+test("DragonScale ingest assigns stable source-page addresses and address_map entries", () => {
+  const vault = tempDir();
+  initVault(vault, "Workflow Wiki", { dragonscale: true });
+
+  const sourceInput = path.join(vault, "source-note.md");
+  const secondSourceInput = path.join(vault, "second-source-note.md");
+  write(sourceInput, "# Creatine\n\nCreatine supports repeat high-intensity exercise.\n");
+  write(secondSourceInput, "# Beta-Alanine\n\nBeta-alanine supports muscular endurance.\n");
+
+  const firstIngest = ingestSource(vault, sourceInput, "Sample Source");
+  const firstPageText = fs.readFileSync(firstIngest.compiledFile, "utf8");
+  assert.match(firstPageText, /^address: c-000001$/m);
+
+  const firstManifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
+  assert.deepEqual(firstManifest.address_map, {
+    "wiki/sources/sample-source.md": "c-000001"
+  });
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "2\n");
+
+  const secondIngestSameSource = ingestSource(vault, sourceInput, "Sample Source");
+  const repeatedPageText = fs.readFileSync(secondIngestSameSource.compiledFile, "utf8");
+  assert.match(repeatedPageText, /^address: c-000001$/m);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "2\n");
+
+  const secondIngest = ingestSource(vault, secondSourceInput, "Second Source");
+  const secondPageText = fs.readFileSync(secondIngest.compiledFile, "utf8");
+  assert.match(secondPageText, /^address: c-000002$/m);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "3\n");
+
+  const finalManifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
+  assert.deepEqual(finalManifest.address_map, {
+    "wiki/sources/sample-source.md": "c-000001",
+    "wiki/sources/second-source.md": "c-000002"
+  });
+  assert.equal(finalManifest.sources.length, 2);
+});
+
+test("DragonScale query and report writes reuse stable compiled-page addresses and stay lint-compatible", () => {
+  const vault = tempDir();
+  initVault(vault, "Workflow Wiki", { dragonscale: true });
+
+  const sourceInput = path.join(vault, "source-note.md");
+  write(sourceInput, "# Creatine\n\nCreatine supports repeat high-intensity exercise.\n");
+
+  const ingestResult = ingestSource(vault, sourceInput, "Sample Source");
+  const firstQuery = saveQuery(vault, {
+    title: "Creatine Answer",
+    question: "What is creatine?",
+    answer: "Creatine is supported by the compiled source page.",
+    source: "wiki/sources/sample-source.md"
+  });
+  const firstReport = fileResearchReport(vault, {
+    topic: "Creatine",
+    summary: "Starter research report.",
+    source: "wiki/sources/sample-source.md"
+  });
+
+  assert.match(fs.readFileSync(firstQuery.pageFile, "utf8"), /^address: c-000002$/m);
+  assert.match(fs.readFileSync(firstReport.pageFile, "utf8"), /^address: c-000003$/m);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "4\n");
+
+  const secondQuery = saveQuery(vault, {
+    title: "Creatine Answer",
+    question: "What is creatine?",
+    answer: "Creatine still points at the same compiled source page.",
+    source: "wiki/sources/sample-source.md"
+  });
+  const secondReport = fileResearchReport(vault, {
+    topic: "Creatine",
+    summary: "Starter research report, rewritten.",
+    source: "wiki/sources/sample-source.md"
+  });
+
+  assert.match(fs.readFileSync(secondQuery.pageFile, "utf8"), /^address: c-000002$/m);
+  assert.match(fs.readFileSync(secondReport.pageFile, "utf8"), /^address: c-000003$/m);
+  assert.equal(fs.readFileSync(path.join(vault, ".vault-meta", "address-counter.txt"), "utf8"), "4\n");
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
+  assert.deepEqual(manifest.address_map, {
+    "wiki/questions/creatine-answer.md": "c-000002",
+    "wiki/reports/research-creatine.md": "c-000003",
+    "wiki/sources/sample-source.md": "c-000001"
+  });
+
+  const lint = lintVault(vault);
+  const relevantFindings = lint.findings.filter(
+    (finding) => !(finding.code === "empty-section" && finding.file === "wiki/index.md")
+  );
+  assert.deepEqual(relevantFindings, []);
+  assert.equal(ingestResult.compiledRelative, "wiki/sources/sample-source.md");
 });

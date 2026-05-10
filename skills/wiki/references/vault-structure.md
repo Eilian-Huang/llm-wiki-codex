@@ -33,6 +33,8 @@ Named vaults keep the claude-obsidian shape with a stronger provenance layer:
 
 `.raw/` is immutable source material. `wiki/` is compiled, reader-facing synthesis.
 
+First-version init does not create `.vault-meta/`. In V2, DragonScale is default-on and `.vault-meta/` becomes vault-local state for deterministic addresses, fold metadata, rollout metadata, and semantic tiling thresholds.
+
 Compiled pages keep concise frontmatter:
 
 ```yaml

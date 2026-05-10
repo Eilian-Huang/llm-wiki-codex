@@ -3,7 +3,7 @@ name: wiki-research
 description: >
   Operation surface for /wiki research. Resolves a named vault, reads hot cache and
   index first, runs write-through research by default, preserves raw provenance,
-  and closes with index, log, hot-cache, and lint updates.
+  and closes with index, log, hot-cache, lint, and V2 DragonScale updates when present.
 ---
 
 # Wiki Research
@@ -17,6 +17,7 @@ the wiki.
 Load these before acting:
 
 - `../wiki/references/commands.md`
+- `../wiki/references/dragonscale.md`
 - `../wiki/references/research.md`
 - `../wiki/references/vault-structure.md`
 
@@ -36,7 +37,11 @@ Load these before acting:
 5. Gather sources, preserve immutable raw notes under `.raw/`, and keep provenance paths auditable.
 6. Create or update the relevant compiled pages under `wiki/sources/`, `wiki/concepts/`, `wiki/entities/`, and `wiki/reports/`.
 7. Preserve contradictions, confidence, open questions, and durable follow-ups in the report.
-8. When `scripts/wiki-research.js` exists, prefer it for deterministic report filing and final postconditions. Otherwise, perform the equivalent vault-local writes directly.
+8. When `scripts/wiki-research.js` exists, prefer it for deterministic plan and local write-through postconditions:
+   - `plan` shapes lanes, source budget, and DragonScale boundary suggestions without writing.
+   - `run-local` is a local-source substrate only; it ingests provided files, files one report, and closes with lint-safe vault updates.
+   - `file-report` remains the deterministic report writer once compiled source pages already exist.
+9. When `.vault-meta/` exists, use `../wiki/references/dragonscale.md` for boundary-first topic suggestions and keep address reservation single-writer in the parent operation so compiled query/report pages reuse stable addresses and keep `.raw/.manifest.json.address_map` in sync.
 
 ## Closeout
 
@@ -51,5 +56,7 @@ After any write-through research pass:
 
 - Do not treat research as chat-only unless the user explicitly invoked `--plan`.
 - Do not introduce a separate autonomous-research command surface.
+- Do not describe the deterministic runner as live web research; it only orchestrates local `--source` inputs.
 - Do not skip raw provenance preservation.
 - Do not drop source counts or compiled-page links from the final filed report.
+- Do not turn missing local embedding support into a failed semantic-tiling requirement; report it as skipped.

@@ -1,6 +1,6 @@
 # LLM Wiki Codex Agent Protocol
 
-This repository defines a Codex-native Obsidian wiki companion. The product keeps the claude-obsidian vault shape and adapts llm-wiki research/provenance behavior into Codex skills and zero-dependency Node scripts.
+This repository defines a Codex-native, Codex-only Obsidian wiki companion. The product keeps the claude-obsidian vault shape and adapts llm-wiki research/provenance behavior into Codex skills and zero-dependency Node scripts.
 
 ## Operating Rules
 
@@ -12,6 +12,8 @@ This repository defines a Codex-native Obsidian wiki companion. The product keep
 - Treat `.raw/` as immutable after ingestion.
 - Treat `wiki/` as compiled, agent-maintained synthesis.
 - Use dual links for compiled cross-references when practical: `[[Name]] ([Name](../concepts/Name.md))`.
+- DragonScale is default-on in V2, but remains vault-local. Address reservation is single-writer, and semantic tiling should report an explicit skipped status when local embedding dependencies are unavailable.
+- Do not add multi-runtime packaging, generated prompt mirrors, `.claude-plugin/`, `.windsurf/`, `CLAUDE.md`, or `GEMINI.md`.
 - After meaningful writes, refresh indexes, append `wiki/log.md`, refresh `wiki/hot.md`, and run lint.
 
 ## Commands
@@ -37,6 +39,9 @@ Use Node.js standard-library scripts for deterministic operations:
 ```powershell
 node scripts/wiki-registry.js resolve --wiki nutrition
 node scripts/wiki-init.js --vault <absolute-path> --title "Nutrition Wiki"
+node scripts/wiki-dragonscale.js --vault <absolute-path> status
+node scripts/wiki-dragonscale.js --vault <absolute-path> init
+node scripts/wiki-dragonscale.js --vault <absolute-path> address --peek
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
