@@ -1,4 +1,8 @@
-# Codex-native Obsidian Wiki Companion Implementation Plan
+# Codex-native Obsidian Wiki Companion Historical Implementation Plan
+
+> Current roadmap entry point: [ROADMAP.md](ROADMAP.md).
+>
+> This file is retained as implementation history and detailed first-version planning context. Do not treat it as the active high-level roadmap; use `ROADMAP.md` for current sequencing and future feature priority.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
