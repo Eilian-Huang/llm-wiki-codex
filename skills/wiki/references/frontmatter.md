@@ -47,6 +47,11 @@ type: raw_source
 title: "Source Title"
 source_url: "https://example.com/article"
 source_type: article
+source_kind: url
+source_identity: "https://example.com/article"
+source_hash: "<sha256>"
+content_type: text/html
+cleanup_status: extracted
 ingested_at: 2026-05-09T00:00:00+08:00
 credibility: medium
 research_session: "2026-05-09-creatine"
@@ -55,6 +60,10 @@ claims:
   - "Creatine improved short-duration power output."
 ---
 ```
+
+Image source records use the same `raw_source` type under `.raw/images/` and add `source_kind: image`, `source_type: image`, `content_type`, and `vision_status`. `vision_status: supplied` is allowed only when OCR or vision text was actually supplied by the agentic layer; otherwise use `not_supplied`.
+
+`.raw/.manifest.json` keeps one entry per source identity when possible. V2 entries should include `source_kind`, `source_type`, `source_identity`, `source_hash`, `raw_record`, `compiled_pages`, and ingestion timestamps while preserving the older `raw`, `compiled`, and `source_path`/`source_url` fields.
 
 ## YAML rules
 
@@ -69,7 +78,7 @@ claims:
 
 Add only what the page needs. Common extras include:
 
-- Source pages: `source_type`, `author`, `date_published`, `url`, `key_claims`
+- Source pages: `source_kind`, `source_type`, `author`, `date_published`, `url`, `key_claims`
 - Entity pages: `entity_type`, `role`, `aliases`
 - Comparison pages: `subjects`, `dimensions`, `verdict`
 - Question pages: `question`, `answer_quality`

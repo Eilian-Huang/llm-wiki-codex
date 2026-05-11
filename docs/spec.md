@@ -50,6 +50,7 @@ Each named vault keeps a claude-obsidian style layout:
 <vault>/
   .raw/
     articles/
+    images/
     papers/
     repos/
     notes/
@@ -93,6 +94,11 @@ type: raw_source
 title: "Example Source"
 source_url: "https://example.com/article"
 source_type: article
+source_kind: url
+source_identity: "https://example.com/article"
+source_hash: "<sha256>"
+content_type: text/html
+cleanup_status: extracted
 ingested_at: 2026-05-07T00:00:00+08:00
 credibility: medium
 research_session: "2026-05-07-protein-timing"
@@ -130,6 +136,10 @@ Compiled-page cross-references use dual links:
 ```
 
 Saved query answers cite compiled wiki pages for readers and retain `.raw/` provenance links for auditability.
+
+`/wiki ingest` accepts local text/Markdown files, HTTP(S) URLs, and local image files. URL records are stored under `.raw/articles/` after best-effort readable extraction. Image records are stored under `.raw/images/` as Markdown provenance records; deterministic helpers must not claim OCR or vision extraction unless the agentic layer supplies that text.
+
+`.raw/.manifest.json` remains a `sources` array with optional `address_map`, and V2 entries include source identity, source kind, source hash, raw record path, compiled pages produced, and ingestion timestamps. Re-ingesting unchanged sources should report unchanged instead of duplicating compiled pages. Explicit force reprocessing must preserve stable DragonScale addresses.
 
 ## Hot Cache
 
@@ -169,6 +179,8 @@ Research outputs:
 Deterministic helper scripts may file postconditions from already-available source material. They do not replace the multi-agent research judgment in the skill; they make the resulting writes testable.
 
 V2 adds a deterministic local-source research orchestration substrate. It can plan research lanes, ingest source files already available to Codex, write one compiled research report, and refresh indexes/log/hot/lint. It does not claim to perform live web research by itself; live source gathering remains part of the agentic `/wiki research` workflow.
+
+The deterministic ingest helper can fetch a specific URL supplied by the user or parent agent. That is source ingestion, not autonomous live web research.
 
 ## Query
 

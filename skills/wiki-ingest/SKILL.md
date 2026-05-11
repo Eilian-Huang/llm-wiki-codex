@@ -29,18 +29,21 @@ Load these before acting:
 
 ## Workflow
 
-1. Classify the input as a local file or URL.
-2. For URL input, optionally clean noisy article pages before ingest:
-   - If `defuddle` is already installed and the page is mostly article content, you may run it first to produce a cleaner local markdown file.
-   - Keep the original URL in raw provenance even when ingesting cleaned output.
-   - Do not install `defuddle` automatically, do not add npm dependencies, and do not block ingest when it is unavailable.
-3. Preserve one immutable raw copy under the appropriate `.raw/` area with provenance metadata.
-4. If `scripts/wiki-ingest.js` exists, prefer `node scripts/wiki-ingest.js --vault <absolute-path> --source <file> [--title "<title>"]` for deterministic staging. Otherwise, perform the same vault-local writes directly.
-5. Create or update the compiled source page in `wiki/sources/` using the page metadata conventions from `../wiki/references/frontmatter.md`.
-6. Create or update linked concept, entity, comparison, domain, or report pages only when the source adds durable knowledge.
-7. Use dual links for compiled cross-references when practical.
-8. Record contradictions instead of silently overwriting earlier claims.
-9. When `.vault-meta/` exists, keep DragonScale state vault-local and single-writer. Address reservation belongs to the parent operation, not parallel subagents.
+1. Classify the input as a local text/Markdown file, HTTP(S) URL, or local image file.
+2. For URL input, use the deterministic helper's Node built-in fetch and conservative readable extraction. Do not claim exact `defuddle` parity and do not add npm dependencies.
+3. For image input, perform any OCR/vision work in the agentic layer first if available, then pass the result as extracted text. If no OCR/vision step happened, record `vision_status: not_supplied`; do not fake image understanding.
+4. Preserve one immutable raw source record under the appropriate `.raw/` area with provenance metadata:
+   - URLs: `.raw/articles/`
+   - images: `.raw/images/`
+   - local text/Markdown files: `.raw/notes/`
+5. If `scripts/wiki-ingest.js` exists, prefer `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]` for deterministic staging. Otherwise, perform the same vault-local writes directly.
+6. Create or update the compiled source page in `wiki/sources/` using the page metadata conventions from `../wiki/references/frontmatter.md`.
+7. Create or update linked concept, entity, comparison, domain, or report pages only when the source adds durable knowledge.
+8. Use dual links for compiled cross-references when practical.
+9. Record contradictions instead of silently overwriting earlier claims.
+10. When `.vault-meta/` exists, keep DragonScale state vault-local and single-writer. Address reservation belongs to the parent operation, not parallel subagents.
+
+The deterministic helper records source identity, kind, SHA-256 hash, raw record path, produced compiled pages, and address-map updates in `.raw/.manifest.json`. Re-running an unchanged source should report unchanged; `--force` reprocesses while preserving the existing DragonScale address.
 
 ## Batch Ingest
 

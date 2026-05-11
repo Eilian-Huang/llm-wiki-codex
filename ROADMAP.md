@@ -15,6 +15,7 @@ Current verified baseline:
 - `/wiki init`, `/wiki ingest`, `/wiki query`, `/wiki research`, `/wiki lint`, and `/wiki canvas` as the active command language.
 - Vault-local init assets: `.raw/`, `.obsidian/`, `_templates/`, `_attachments/`, `wiki/`, starter canvases, dashboard files, and vault-local `AGENTS.md`.
 - Deterministic Node helpers for registry, setup, init, ingest, query save, research plan/run-local/file-report, index, lint, canvas, and DragonScale.
+- V2.1 source ingest parity: local text/Markdown ingest, HTTP(S) URL ingest with conservative readable extraction, image source records, source hash delta tracking, unchanged-source skips, force reprocessing, and DragonScale address preservation.
 - V2 DragonScale default: `.vault-meta/`, stable `c-NNNNNN` page addresses, address-map sync, fold helpers, boundary scoring, and DragonScale-aware lint.
 - First-run setup helper: `node scripts/wiki-setup.js --wiki <name> --vault <path> --title "<title>"`.
 - Local-source research substrate: lane planning, `run-local`, report filing, index/log/hot refresh, and lint-compatible closeout.
@@ -54,11 +55,17 @@ Current verified baseline:
 
 Goal: close the largest remaining command-contract and research-experience gaps.
 
+Completed in Goal 1:
+
 - Add URL ingest to `/wiki ingest <url|file>` while preserving existing local-file ingest behavior.
 - Fetch URL sources with Node built-ins and store immutable raw web records with URL provenance.
 - Add conservative best-effort readable extraction for article-like HTML without claiming full `defuddle` parity.
-- Preserve original fetched body or cleanup status for auditability when extraction is partial or skipped.
-- Keep DragonScale address assignment and `.raw/.manifest.json.address_map` updates intact for URL-ingested compiled pages.
+- Add local image source records under `.raw/images/` without faking OCR or vision output.
+- Track source identity, kind, hash, produced pages, raw records, and timestamps in `.raw/.manifest.json`.
+- Keep DragonScale address assignment and `.raw/.manifest.json.address_map` updates intact for URL, image, repeated, and forced ingests.
+
+Remaining:
+
 - Add a Codex-native live multi-agent research protocol:
   - parent operation resolves vault, reads hot/index, generates the lane plan, and owns all shared writes;
   - lane agents gather source candidates and return structured lane packets only;

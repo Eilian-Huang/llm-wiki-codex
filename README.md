@@ -84,6 +84,13 @@ Use `--no-dragonscale` only when you intentionally need the old V1-style init be
 ```text
 <vault>/
   .raw/
+    articles/
+    images/
+    papers/
+    repos/
+    notes/
+    data/
+    .manifest.json
   .obsidian/
   _attachments/
   _templates/
@@ -123,11 +130,15 @@ Agentic synthesis remains in the skills. These zero-dependency scripts make the 
 
 ```powershell
 node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source D:\Downloads\source.md --title "Source Title"
+node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source "https://example.com/article" --title "Article Title"
+node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source D:\Downloads\diagram.png --title "Diagram" --extracted-text "Vision/OCR notes from the agentic layer."
 node scripts/wiki-query.js --vault D:\Wikis\nutrition save --title "Creatine Answer" --question "What is creatine?" --answer "..." --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
 node scripts/wiki-research.js --vault D:\Wikis\nutrition file-report --topic "Creatine" --summary "..." --source "wiki/sources/source-title.md"
 ```
+
+`wiki-ingest.js` accepts local text/Markdown files, HTTP(S) URLs, and local image files. URL ingest uses Node built-ins plus conservative readable extraction, image ingest records auditable image provenance without faking OCR/vision text, repeated unchanged sources report `unchanged`, and `--force` reprocesses a source while preserving stable DragonScale addresses.
 
 `run-local` is a deterministic local-source substrate for research write-through. It ingests the files you provide and writes one report; live web discovery remains part of the agentic `/wiki research` workflow.
 

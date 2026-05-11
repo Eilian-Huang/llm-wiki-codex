@@ -6,6 +6,7 @@ Named vaults keep the claude-obsidian shape with a stronger provenance layer:
 <vault>/
   .raw/
     articles/
+    images/
     papers/
     repos/
     notes/
@@ -60,6 +61,10 @@ type: raw_source
 title: "Source Title"
 source_url: "https://example.com"
 source_type: article
+source_kind: url
+source_identity: "https://example.com"
+source_hash: "<sha256>"
+cleanup_status: extracted
 ingested_at: 2026-05-07T00:00:00+08:00
 credibility: medium
 research_session: "2026-05-07-topic"

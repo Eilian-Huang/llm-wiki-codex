@@ -113,6 +113,7 @@ Open the initialized vault folder in Obsidian.
 
 ```text
 /wiki ingest D:\Downloads\source.md --wiki nutrition
+/wiki ingest https://example.com/article --wiki nutrition
 /wiki query "What do we know about creatine?" --wiki nutrition
 /wiki research "creatine safety evidence" --wiki nutrition
 /wiki canvas --wiki nutrition
@@ -120,6 +121,8 @@ Open the initialized vault folder in Obsidian.
 ```
 
 `/wiki query` is read-only unless you accept the save offer for a durable answer. `/wiki research` writes through by default unless you use `--plan`.
+
+`/wiki ingest` accepts local text/Markdown files, HTTP(S) URLs, and local image files. URL ingest stores `.raw/articles/` provenance with readable cleanup status and hashes. Image ingest creates `.raw/images/` source records and only includes vision/OCR text when the agentic layer supplies it.
 
 For deterministic local-source research postconditions, use:
 

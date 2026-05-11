@@ -20,7 +20,7 @@ test("init creates required vault-local structure", () => {
   const vault = tempDir();
   initVault(vault, "Nutrition Wiki");
 
-  for (const dir of [".raw/articles", ".raw/papers", ".raw/repos", ".raw/notes", ".raw/data", "_templates", "_attachments", ".obsidian", "wiki"]) {
+  for (const dir of [".raw/articles", ".raw/images", ".raw/papers", ".raw/repos", ".raw/notes", ".raw/data", "_templates", "_attachments", ".obsidian", "wiki"]) {
     assert.equal(fs.statSync(path.join(vault, dir)).isDirectory(), true, dir);
   }
   for (const dir of WIKI_DIRS) {

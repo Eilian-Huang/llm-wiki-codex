@@ -11,5 +11,7 @@ require("./test-lint");
 require("./test-dragonscale");
 require("./test-canvas");
 require("./test-workflows");
+require("./test-url-ingest");
+require("./test-image-ingest");
 require("./test-research-orchestrator");
 require("./test-contract");

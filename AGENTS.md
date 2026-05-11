@@ -42,7 +42,7 @@ node scripts/wiki-init.js --vault <absolute-path> --title "Nutrition Wiki"
 node scripts/wiki-dragonscale.js --vault <absolute-path> status
 node scripts/wiki-dragonscale.js --vault <absolute-path> init
 node scripts/wiki-dragonscale.js --vault <absolute-path> address --peek
-node scripts/wiki-ingest.js --vault <absolute-path> --source <file> --title "Source Title"
+node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
 node scripts/wiki-index.js --vault <absolute-path>
@@ -78,7 +78,7 @@ Use `skills/wiki-query` for the answer workflow and `scripts/wiki-query.js save`
 
 ## Ingest
 
-`/wiki ingest` reads the source, preserves an immutable raw record, creates or updates source-facing compiled pages, and refreshes index/log/hot/lint. Use `scripts/wiki-ingest.js` for deterministic file-source postconditions; live URL cleanup and synthesis remain agentic skill work.
+`/wiki ingest` reads the source, preserves an immutable raw record, creates or updates source-facing compiled pages, and refreshes index/log/hot/lint. Use `scripts/wiki-ingest.js` for deterministic local text/Markdown, HTTP(S) URL, and image source records. Image vision/OCR text must come from the agentic layer; deterministic helpers must not fake it.
 
 ## Lint Boundary
 

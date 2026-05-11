@@ -47,13 +47,16 @@ test("workflow helpers create deterministic postconditions and remain lint-compa
 
   const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
   assert.equal(manifest.sources.length, 1);
-  assert.deepEqual(manifest.sources[0], {
-    title: "Sample Source",
-    raw: ".raw/notes/sample-source.md",
-    compiled: "wiki/sources/sample-source.md",
-    source_path: sourceInput,
-    ingested_at: today
-  });
+  assert.equal(manifest.sources[0].title, "Sample Source");
+  assert.equal(manifest.sources[0].raw, ".raw/notes/sample-source.md");
+  assert.equal(manifest.sources[0].compiled, "wiki/sources/sample-source.md");
+  assert.equal(manifest.sources[0].source_path, sourceInput);
+  assert.equal(manifest.sources[0].ingested_at, today);
+  assert.equal(manifest.sources[0].source_kind, "file");
+  assert.equal(manifest.sources[0].source_type, "note");
+  assert.equal(manifest.sources[0].source_identity, sourceInput);
+  assert.match(manifest.sources[0].source_hash, /^[a-f0-9]{64}$/);
+  assert.deepEqual(manifest.sources[0].compiled_pages, ["wiki/sources/sample-source.md"]);
 
   const rawRef = ".raw/notes/sample-source.md";
   write(

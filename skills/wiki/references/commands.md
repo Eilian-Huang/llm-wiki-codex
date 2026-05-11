@@ -24,7 +24,7 @@ node scripts/wiki-lint.js --vault <absolute-path>
 Deterministic postcondition helpers are available for file writes that the skills have already decided to make:
 
 ```powershell
-node scripts/wiki-ingest.js --vault <absolute-path> --source <file> --title "Source Title"
+node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
 ```

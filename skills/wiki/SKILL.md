@@ -47,7 +47,7 @@ Deterministic helpers:
 - First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--default] [--no-dragonscale]`
 - Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`
 - DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, and `address --peek`
-- Ingest helper: `node scripts/wiki-ingest.js --vault <absolute-path> --source <file> [--title "<title>"]`
+- Ingest helper: `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]`
 - Query save helper: `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" --source "wiki/sources/<page>.md"`
 - Research report helper: `node scripts/wiki-research.js --vault <absolute-path> file-report --topic "<topic>" --summary "<summary>" --source "wiki/sources/<page>.md"`
 - Index: `node scripts/wiki-index.js --vault <absolute-path>`

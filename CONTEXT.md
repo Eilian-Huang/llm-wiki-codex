@@ -20,6 +20,22 @@ _Avoid_: hub, topic wiki
 The immutable `.raw/` layer inside each named vault where retrieved articles, papers, repositories, notes, and data are stored with provenance frontmatter.
 _Avoid_: source summaries, compiled pages
 
+**URL Ingest**:
+The `/wiki ingest` path that fetches a user- or agent-supplied HTTP(S) URL, stores a provenance-bearing `.raw/articles/` record, and compiles a source page without pretending to perform autonomous web research.
+_Avoid_: live web research, crawler
+
+**Readable Extraction**:
+The zero-dependency, best-effort cleanup that strips obvious HTML boilerplate from URL sources while recording cleanup status for auditability.
+_Avoid_: exact defuddle parity, fact extraction
+
+**Image Source Record**:
+The `.raw/images/` Markdown provenance record for a local image source. It may include supplied OCR or vision notes, but must record `vision_status: not_supplied` when no image-understanding step happened.
+_Avoid_: generated caption when no vision step ran
+
+**Source Delta Manifest**:
+The `.raw/.manifest.json` source registry that records source identity, kind, hash, raw record path, compiled pages, timestamps, and DragonScale address mappings so unchanged ingests can be skipped safely.
+_Avoid_: inventory system, dataset registry
+
 **Source Provenance**:
 Structured metadata on raw source files that records where evidence came from, when it was retrieved, how credible it is, and which research session ingested it.
 _Avoid_: citation when referring to source-file metadata
@@ -189,6 +205,8 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Vault UX** is optimized for human browsing and Obsidian graph/canvas use.
 - **Vault Structure** is the default on-disk structure for the product.
 - **Raw Source Layer** uses `.raw/` inside each **Named Vault**.
+- **URL Ingest**, **Readable Extraction**, and **Image Source Record** are concrete source-ingest paths inside the **Raw Source Layer**.
+- **Source Delta Manifest** prevents duplicate source pages and preserves DragonScale address stability across repeated ingest.
 - **Source Provenance** is required on files written to the **Raw Source Layer**.
 - Query answer pages use **Compiled Citations** for reader-facing references and **Provenance Links** for auditability.
 - **Compiled Frontmatter** stays concise; **Raw Provenance Frontmatter** carries detailed retrieval and credibility metadata.

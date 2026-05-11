@@ -12,6 +12,7 @@ const { COMPILED_DIRS, generateIndexes } = require("./wiki-index");
 const REQUIRED_DIRS = [
   ".raw",
   ".raw/articles",
+  ".raw/images",
   ".raw/papers",
   ".raw/repos",
   ".raw/notes",

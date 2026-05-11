@@ -751,6 +751,7 @@ function initVault(vault, title = "LLM Wiki", options = {}) {
 
   for (const dir of [
     ".raw/articles",
+    ".raw/images",
     ".raw/papers",
     ".raw/repos",
     ".raw/notes",
