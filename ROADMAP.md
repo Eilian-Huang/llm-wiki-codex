@@ -16,6 +16,7 @@ Current verified baseline:
 - Vault-local init assets: `.raw/`, `.obsidian/`, `_templates/`, `_attachments/`, `wiki/`, starter canvases, dashboard files, and vault-local `AGENTS.md`.
 - Deterministic Node helpers for registry, setup, init, ingest, query save, research plan/run-local/file-report, index, lint, canvas, and DragonScale.
 - V2.1 source ingest parity: local text/Markdown ingest, HTTP(S) URL ingest with conservative readable extraction, image source records, source hash delta tracking, unchanged-source skips, force reprocessing, and DragonScale address preservation.
+- V2.1 live research substrate: lane packet validation, parent-owned lane merge, blocked/skipped lane reporting, and boundary-first no-topic selection without auto-write.
 - V2 DragonScale default: `.vault-meta/`, stable `c-NNNNNN` page addresses, address-map sync, fold helpers, boundary scoring, and DragonScale-aware lint.
 - First-run setup helper: `node scripts/wiki-setup.js --wiki <name> --vault <path> --title "<title>"`.
 - Local-source research substrate: lane planning, `run-local`, report filing, index/log/hot refresh, and lint-compatible closeout.
@@ -64,7 +65,7 @@ Completed in Goal 1:
 - Track source identity, kind, hash, produced pages, raw records, and timestamps in `.raw/.manifest.json`.
 - Keep DragonScale address assignment and `.raw/.manifest.json.address_map` updates intact for URL, image, repeated, and forced ingests.
 
-Remaining:
+Completed in Goal 2:
 
 - Add a Codex-native live multi-agent research protocol:
   - parent operation resolves vault, reads hot/index, generates the lane plan, and owns all shared writes;
@@ -73,6 +74,8 @@ Remaining:
 - Add deterministic lane-packet validation and merge helpers so the research orchestration can be tested without live web.
 - Surface failed, skipped, or low-confidence lanes as durable follow-ups in the final report.
 - Add boundary-first no-topic research UX: when `/wiki research --wiki <name>` has no topic and DragonScale boundary candidates exist, offer candidates for user selection instead of auto-writing.
+
+Remaining V2.1 work is closed; later research-output quality improvements continue under V2.2.
 
 Detailed plan: `.omx/plans/2026-05-10-current-feature-gap-plan.md`.
 

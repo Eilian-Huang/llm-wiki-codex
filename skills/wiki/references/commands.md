@@ -26,6 +26,8 @@ Deterministic postcondition helpers are available for file writes that the skill
 ```powershell
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
+node scripts/wiki-research.js validate-lane-packet --packet <file> --json
+node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic "Topic" --packet <file> --json
 node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
 ```
 

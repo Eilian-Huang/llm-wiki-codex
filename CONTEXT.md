@@ -164,6 +164,18 @@ _Avoid_: single-agent web search, simple search
 A specialist agent role inside **Multi-Agent Research**, such as academic, technical, applied, trends, contrarian, historical, adjacent, or data.
 _Avoid_: worker when referring to research-specialist roles
 
+**Lane Packet**:
+The structured JSON returned by a research lane to the parent operation, containing lane name, query angle, source candidates, accepted sources, rejected sources with reasons, claims, confidence, status, and follow-ups.
+_Avoid_: direct vault write, worker patch
+
+**Parent Merge**:
+The parent-owned step that validates lane packets, ingests accepted sources, files the merged report, updates shared vault state, and runs lint.
+_Avoid_: child write-through, decentralized merge
+
+**Boundary-First Topic Selection**:
+The no-topic research behavior where DragonScale boundary candidates are offered for user selection before any write-through research begins.
+_Avoid_: automatic agenda execution
+
 **Named Wiki Target**:
 A user-facing research target such as `--wiki nutrition` that selects which wiki or vault scope receives research outputs.
 _Avoid_: folder name when the target may be an alias or registry entry
@@ -238,6 +250,9 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Multi-Agent Research** is a required first-version capability of the **Research Pipeline**.
 - Default **Multi-Agent Research** uses five **Research Lanes**: academic, technical, applied, trends, and contrarian.
 - Deep **Multi-Agent Research** adds historical, adjacent, and data **Research Lanes** for a total of eight.
+- A **Research Lane** returns a **Lane Packet** instead of writing shared vault files.
+- **Parent Merge** owns accepted-source ingest, report filing, DragonScale address sync, index/log/hot refresh, and lint.
+- **Boundary-First Topic Selection** offers no-topic DragonScale suggestions without auto-writing.
 - `--retardmax` is not part of the first-version command language.
 - **Named Wiki Target** selects a **Named Vault**.
 - A **Named Vault** preserves the full **Vault Structure** instead of becoming a subfolder inside another vault.

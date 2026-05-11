@@ -39,9 +39,49 @@ Load these before acting:
 7. Preserve contradictions, confidence, open questions, and durable follow-ups in the report.
 8. When `scripts/wiki-research.js` exists, prefer it for deterministic plan and local write-through postconditions:
    - `plan` shapes lanes, source budget, and DragonScale boundary suggestions without writing.
+   - `plan` without a topic returns boundary-first topic selection when DragonScale candidates exist; it does not write.
+   - `validate-lane-packet` checks one lane packet returned by a research lane.
+   - `merge-lanes` is the parent-owned deterministic merge path for accepted lane packets.
    - `run-local` is a local-source substrate only; it ingests provided files, files one report, and closes with lint-safe vault updates.
    - `file-report` remains the deterministic report writer once compiled source pages already exist.
 9. When `.vault-meta/` exists, use `../wiki/references/dragonscale.md` for boundary-first topic suggestions and keep address reservation single-writer in the parent operation so compiled query/report pages reuse stable addresses and keep `.raw/.manifest.json.address_map` in sync.
+
+## Live Multi-Agent Research
+
+The parent operation owns all shared writes. Use subagents only for independent lane research when they can return bounded packets.
+
+Lane agents may gather source candidates and read public/local material, but they must not mutate:
+
+- `.raw/`
+- `.vault-meta/`
+- `wiki/index.md`
+- `wiki/log.md`
+- `wiki/hot.md`
+
+Lane packet schema:
+
+```json
+{
+  "lane": "academic",
+  "query": "search angle or subquestion",
+  "source_candidates": [{ "title": "Candidate", "source": "https://example.com", "reason": "why it matters" }],
+  "accepted_sources": ["D:/Downloads/source.md", "https://example.com/article"],
+  "rejected_sources": [{ "source": "https://example.com/forum", "reason": "low provenance" }],
+  "claims": [{ "claim": "Claim text.", "source": "source label" }],
+  "confidence": "medium",
+  "status": "complete",
+  "followups": ["Next source to find."]
+}
+```
+
+Allowed statuses: `complete`, `partial`, `blocked`, and `skipped`.
+
+Parent closeout:
+
+1. Validate each packet with `node scripts/wiki-research.js validate-lane-packet --packet <file> --json`.
+2. Merge accepted packets with `node scripts/wiki-research.js --vault <vault> merge-lanes --topic "<topic>" --packet <file> ... --json`.
+3. Inspect skipped/blocked lanes and preserve them as report follow-ups.
+4. Run lint before claiming the research is filed.
 
 ## Closeout
 

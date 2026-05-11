@@ -182,6 +182,10 @@ V2 adds a deterministic local-source research orchestration substrate. It can pl
 
 The deterministic ingest helper can fetch a specific URL supplied by the user or parent agent. That is source ingestion, not autonomous live web research.
 
+V2.1 adds lane packet validation and parent merge support for live multi-agent research. Lane agents do not mutate the vault; they return packets containing lane name, query angle, source candidates, accepted local paths or URLs, rejected sources with reasons, extracted claims, confidence, and status (`complete`, `partial`, `blocked`, or `skipped`). The parent operation validates packets, ingests accepted sources, files the report, refreshes indexes/log/hot, syncs DragonScale addresses, and runs lint.
+
+If `/wiki research --wiki <name>` has no topic, DragonScale-enabled vaults should surface boundary candidates for user selection. No-topic boundary suggestions are not write-through execution; the user must pick a candidate or provide an explicit topic first.
+
 ## Query
 
 `/wiki query` answers from the wiki and proactively asks whether durable, high-value answers should be filed into `wiki/questions/`. It does not silently write every answer. Do not introduce explicit save or no-save query flags in the first version.

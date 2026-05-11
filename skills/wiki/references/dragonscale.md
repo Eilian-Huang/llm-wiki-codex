@@ -66,6 +66,8 @@ When the deterministic research helper emits a boundary block, treat it as a sug
 - `status: skipped` means DragonScale metadata is absent, so no boundary probe is available yet.
 - `status: available` means the helper found edge pages worth probing and included compact suggestions in the plan output.
 
+When `/wiki research --wiki <name>` has no topic, boundary suggestions are a selection UI, not permission to write. Ask the user to choose a candidate or provide an explicit topic before dispatching lanes or calling `merge-lanes`.
+
 ## Semantic Tiling Skip Semantics
 
 Semantic tiling is dependency-aware.

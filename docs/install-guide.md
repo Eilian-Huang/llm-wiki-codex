@@ -128,10 +128,13 @@ For deterministic local-source research postconditions, use:
 
 ```powershell
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --json
+node scripts/wiki-research.js validate-lane-packet --packet D:\Downloads\academic-lane.json --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
 ```
 
-`run-local` only orchestrates files already available to Codex. It does not replace live source gathering in the agentic research workflow.
+`run-local` only orchestrates files already available to Codex. `merge-lanes` is the deterministic parent merge path for lane packets produced by agentic research workers. Neither command replaces live source gathering in the agentic research workflow.
 
 ## Verification
 

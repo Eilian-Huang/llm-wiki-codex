@@ -7,12 +7,13 @@ const { ensureCompiledPageAddress, readBoundary } = require("./lib/dragonscale")
 const { parseFrontmatter, stringifyFrontmatter } = require("./lib/frontmatter");
 const { pathExists, readText, writeText } = require("./lib/fs");
 const { slugify } = require("./lib/slug");
-const { ingestSource } = require("./wiki-ingest");
+const { ingestAnySource, ingestSource } = require("./wiki-ingest");
 const { generateIndexes } = require("./wiki-index");
 const { lintVault } = require("./wiki-lint");
 
 const DEFAULT_LANES = ["academic", "technical", "applied", "trends", "contrarian"];
 const DEEP_LANES = ["historical", "adjacent", "data"];
+const LANE_STATUSES = new Set(["complete", "partial", "blocked", "skipped"]);
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -31,6 +32,9 @@ function parseArgs(argv) {
       if (key === "source") {
         if (!Array.isArray(args.source)) args.source = [];
         args.source.push(value);
+      } else if (key === "packet") {
+        if (!Array.isArray(args.packet)) args.packet = [];
+        args.packet.push(value);
       } else {
         args[key] = value;
       }
@@ -56,6 +60,10 @@ function toPosix(value) {
 
 function unique(items) {
   return [...new Set(items.filter(Boolean))].sort();
+}
+
+function readJsonFile(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 function appendLogEntry(vault, kind, pageSlug, title, pageRelative) {
@@ -183,7 +191,7 @@ function buildBoundaryContext(vault) {
 
 function planResearch(vault, { topic, deep, sources }) {
   const root = path.resolve(vault);
-  if (!topic) throw new Error("plan requires --topic.");
+  if (!topic) return planTopicSelection(root);
   const totalSources = parsePositiveInteger(sources, "--sources", laneNames(Boolean(deep)).length);
   return {
     mode: "plan",
@@ -204,6 +212,32 @@ function planResearch(vault, { topic, deep, sources }) {
   };
 }
 
+function planTopicSelection(vault) {
+  const root = path.resolve(vault);
+  const boundary = buildBoundaryContext(root);
+  if (boundary.status === "available" && boundary.suggestions.length > 0) {
+    return {
+      mode: "topic-selection",
+      vault: root,
+      requiresSelection: true,
+      topic: null,
+      dragonscale: { boundary },
+      notes: [
+        "No topic was supplied.",
+        "Select one boundary candidate or rerun research with an explicit topic before write-through execution."
+      ]
+    };
+  }
+  return {
+    mode: "topic-required",
+    vault: root,
+    requiresTopic: true,
+    topic: null,
+    dragonscale: { boundary },
+    notes: ["No topic was supplied and no DragonScale boundary candidates are available."]
+  };
+}
+
 function normalizeSourceList(source) {
   if (Array.isArray(source)) return source.filter(Boolean);
   return source ? [source] : [];
@@ -213,6 +247,103 @@ function lintRelevantFindings(result) {
   return result.findings.filter(
     (finding) => !(finding.code === "empty-section" && finding.file === "wiki/index.md")
   );
+}
+
+function asArray(value, field) {
+  if (!Array.isArray(value)) throw new Error(`lane packet ${field} must be an array.`);
+  return value;
+}
+
+function requiredString(value, field) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`lane packet ${field} must be a non-empty string.`);
+  }
+  return value.trim();
+}
+
+function normalizeCandidate(item, index) {
+  if (typeof item === "string") return { source: item };
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    throw new Error(`lane packet source_candidates[${index}] must be an object or string.`);
+  }
+  const source = item.source || item.url || item.path || item.title;
+  if (typeof source !== "string" || source.trim() === "") {
+    throw new Error(`lane packet source_candidates[${index}] must include source, url, path, or title.`);
+  }
+  return {
+    ...(item.title ? { title: String(item.title) } : {}),
+    source: String(source),
+    ...(item.reason ? { reason: String(item.reason) } : {})
+  };
+}
+
+function normalizeRejectedSource(item, index) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    throw new Error(`lane packet rejected_sources[${index}] must be an object.`);
+  }
+  return {
+    source: requiredString(item.source || item.url || item.path || item.title, `rejected_sources[${index}].source`),
+    reason: requiredString(item.reason, `rejected_sources[${index}].reason`)
+  };
+}
+
+function normalizeClaim(item, index) {
+  if (typeof item === "string") return { claim: item };
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    throw new Error(`lane packet claims[${index}] must be an object or string.`);
+  }
+  return {
+    claim: requiredString(item.claim || item.text, `claims[${index}].claim`),
+    ...(item.source ? { source: String(item.source) } : {})
+  };
+}
+
+function normalizeLanePacket(data, packetFile = null) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("lane packet must be a JSON object.");
+  }
+  const status = requiredString(data.status, "status");
+  if (!LANE_STATUSES.has(status)) {
+    throw new Error(`lane packet status must be one of: ${[...LANE_STATUSES].join(", ")}.`);
+  }
+  if (typeof data.confidence !== "string" && typeof data.confidence !== "number") {
+    throw new Error("lane packet confidence must be a string or number.");
+  }
+  return {
+    lane: requiredString(data.lane || data.name, "lane"),
+    query: requiredString(data.query || data.search_angle, "query"),
+    source_candidates: asArray(data.source_candidates, "source_candidates").map(normalizeCandidate),
+    accepted_sources: asArray(data.accepted_sources, "accepted_sources").map((item, index) =>
+      requiredString(item, `accepted_sources[${index}]`)
+    ),
+    rejected_sources: asArray(data.rejected_sources, "rejected_sources").map(normalizeRejectedSource),
+    claims: asArray(data.claims, "claims").map(normalizeClaim),
+    confidence: data.confidence,
+    status,
+    followups: Array.isArray(data.followups)
+      ? data.followups.map((item, index) => requiredString(item, `followups[${index}]`))
+      : [],
+    ...(packetFile ? { packet_file: path.resolve(packetFile) } : {})
+  };
+}
+
+function validateLanePacketFile(packetFile) {
+  if (!packetFile) throw new Error("validate-lane-packet requires --packet <file>.");
+  const file = path.resolve(packetFile);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    throw new Error(`lane packet does not exist: ${file}`);
+  }
+  return normalizeLanePacket(readJsonFile(file), file);
+}
+
+function validateLanePacketCommand({ packet }) {
+  const packetFiles = normalizeSourceList(packet);
+  if (packetFiles.length !== 1) throw new Error("validate-lane-packet requires exactly one --packet <file>.");
+  return {
+    mode: "validate-lane-packet",
+    valid: true,
+    packet: validateLanePacketFile(packetFiles[0])
+  };
 }
 
 function defaultRunLocalSummary(topic, sourceCount, deep) {
@@ -290,6 +421,162 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
   };
 }
 
+function laneStatusLines(packets) {
+  return packets.map((packet) => `- ${packet.lane}: ${packet.status} (confidence: ${packet.confidence})`);
+}
+
+function rejectedSourceLines(packets) {
+  return packets.flatMap((packet) =>
+    packet.rejected_sources.map((item) => `- ${packet.lane}: ${item.source} | ${item.reason}`)
+  );
+}
+
+function claimLines(packets) {
+  return packets.flatMap((packet) =>
+    packet.claims.map((item) => `- ${packet.lane}: ${item.claim}${item.source ? ` (source: ${item.source})` : ""}`)
+  );
+}
+
+function followupLines(packets) {
+  return packets.flatMap((packet) => packet.followups.map((item) => `- ${packet.lane}: ${item}`));
+}
+
+function candidateLines(packets) {
+  return packets.flatMap((packet) =>
+    packet.source_candidates.map((item) => `- ${packet.lane}: ${item.title ? `${item.title} | ` : ""}${item.source}${item.reason ? ` | ${item.reason}` : ""}`)
+  );
+}
+
+function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
+  const root = path.resolve(vault);
+  const slug = slugify(topic);
+  const pageRelative = `wiki/reports/research-${slug}.md`;
+  const pageFile = path.join(root, pageRelative);
+  const concepts = listCompiledPages(root, "concepts");
+  const entities = listCompiledPages(root, "entities");
+  const rawLinks = unique(sourcePages.flatMap((page) => page.raw));
+  if (rawLinks.length === 0) {
+    throw new Error("merge-lanes requires at least one accepted source with raw provenance.");
+  }
+  const address = ensureCompiledPageAddress(root, pageRelative);
+  const sourceLines = sourcePages.flatMap((page) => [linkLine(pageFile, page), `- Source path: ${page.relative}`]);
+  const rejectedLines = rejectedSourceLines(packets);
+  const claims = claimLines(packets);
+  const followups = followupLines(packets);
+  const candidates = candidateLines(packets);
+  const body = [
+    `# Research Report: ${topic}`,
+    "",
+    summary,
+    "",
+    "## Summary",
+    summary,
+    "",
+    "## Deterministic Scope",
+    "- This report merged validated lane packets returned to the parent operation.",
+    "- Parent operation owned all `.raw/`, `.vault-meta/`, index, log, and hot-cache writes.",
+    "- Live source discovery remains an agentic workflow concern.",
+    "",
+    "## Lane Statuses",
+    ...laneStatusLines(packets),
+    "",
+    ...(claims.length ? ["## Extracted Claims", ...claims, ""] : ["## Extracted Claims", "- No extracted claims were supplied.", ""]),
+    ...(rejectedLines.length ? ["## Rejected Sources", ...rejectedLines, ""] : ["## Rejected Sources", "- No rejected sources were supplied.", ""]),
+    ...(followups.length ? ["## Follow-ups", ...followups, ""] : ["## Follow-ups", "- No durable follow-ups were supplied.", ""]),
+    ...(candidates.length ? ["## Source Candidates", ...candidates, ""] : ["## Source Candidates", "- No source candidates were supplied.", ""]),
+    ...sectionOrPlaceholder("## Sources", "wiki/sources/", sourceLines),
+    ...sectionOrPlaceholder("## Concepts", "wiki/concepts/", concepts.map((page) => linkLine(pageFile, page))),
+    ...sectionOrPlaceholder("## Entities", "wiki/entities/", entities.map((page) => linkLine(pageFile, page))),
+    "## Provenance",
+    ...rawLinks.map((item) => `- ${item}`),
+    ""
+  ].join("\n");
+
+  const frontmatter = {
+    type: "report",
+    title: `Research Report: ${topic}`,
+    created: today(),
+    updated: today(),
+    tags: [],
+    summary,
+    confidence: "mixed",
+    provenance: { raw: rawLinks }
+  };
+  if (address) {
+    frontmatter.address = address;
+  }
+
+  writeText(pageFile, stringifyFrontmatter(frontmatter, body));
+
+  appendLogEntry(root, "research-report", `research-${slug}`, `Research Report: ${topic}`, pageRelative);
+  appendHotEntry(root, `merged lane packets into [[research-${slug}|Research Report: ${topic}]] from ${sourcePages.length} accepted source${sourcePages.length === 1 ? "" : "s"}.`);
+  generateIndexes(root);
+
+  return {
+    pageFile,
+    pageRelative,
+    slug: `research-${slug}`,
+    rawLinks,
+    sources: sourcePages.map((page) => page.relative)
+  };
+}
+
+async function mergeLanePackets(vault, { topic, packet }) {
+  const root = path.resolve(vault);
+  if (!topic) throw new Error("merge-lanes requires --topic.");
+  const packetFiles = normalizeSourceList(packet);
+  if (packetFiles.length === 0) throw new Error("merge-lanes requires at least one --packet <file>.");
+  const packets = packetFiles.map(validateLanePacketFile);
+  const acceptedSources = unique(packets.flatMap((item) => item.accepted_sources));
+  if (acceptedSources.length === 0) {
+    throw new Error("merge-lanes requires at least one accepted source.");
+  }
+
+  const ingested = [];
+  for (const acceptedSource of acceptedSources) {
+    const result = await ingestAnySource(root, acceptedSource);
+    ingested.push(result);
+  }
+
+  const sourcePages = unique(ingested.map((item) => item.compiledRelative)).map((item) => readPageReference(root, item));
+  const summary = `Merged ${packets.length} validated research lane packet${packets.length === 1 ? "" : "s"} for ${topic}, preserving accepted sources, rejected-source notes, claims, confidence, and follow-ups.`;
+  const report = fileLaneMergeReport(root, { topic, packets, sourcePages, summary });
+  const lint = lintVault(root);
+  const relevantFindings = lintRelevantFindings(lint);
+  if (relevantFindings.length > 0) {
+    throw new Error(
+      `merge-lanes produced lint findings: ${relevantFindings
+        .slice(0, 5)
+        .map((finding) => `${finding.code} ${finding.file}`)
+        .join("; ")}`
+    );
+  }
+
+  return {
+    mode: "merge-lanes",
+    vault: root,
+    topic,
+    packetCount: packets.length,
+    acceptedSourceCount: acceptedSources.length,
+    laneStatuses: Object.fromEntries(packets.map((item) => [item.lane, item.status])),
+    ingested: ingested.map((item) => ({
+      raw: item.rawRelative,
+      compiled: item.compiledRelative,
+      skipped: Boolean(item.skipped)
+    })),
+    report: {
+      pageRelative: report.pageRelative,
+      rawLinks: report.rawLinks,
+      sources: report.sources
+    },
+    lint: {
+      ok: true,
+      skipped: lint.skipped || [],
+      findings: relevantFindings
+    }
+  };
+}
+
 function runLocalResearch(vault, { topic, source, deep, summary }) {
   const root = path.resolve(vault);
   if (!topic) throw new Error("run-local requires --topic.");
@@ -353,6 +640,22 @@ function printResult(result, json) {
     console.log(`saved ${result.report.pageRelative}`);
     return;
   }
+  if (result.mode === "topic-selection") {
+    console.log("select a boundary topic before write-through research");
+    return;
+  }
+  if (result.mode === "topic-required") {
+    console.log("research topic required");
+    return;
+  }
+  if (result.mode === "validate-lane-packet") {
+    console.log(`valid ${result.packet.lane}`);
+    return;
+  }
+  if (result.mode === "merge-lanes") {
+    console.log(`saved ${result.report.pageRelative}`);
+    return;
+  }
   console.log(`saved ${result.pageRelative}`);
 }
 
@@ -360,12 +663,15 @@ function usage() {
   return [
     "Usage:",
     "  node scripts/wiki-research.js --vault <absolute-path> plan --topic <topic> [--deep] [--sources <N>] [--json]",
+    "  node scripts/wiki-research.js --vault <absolute-path> plan [--json]",
     "  node scripts/wiki-research.js --vault <absolute-path> run-local --topic <topic> --source <file> [--source <file> ...] [--deep] [--summary <summary>] [--json]",
+    "  node scripts/wiki-research.js validate-lane-packet --packet <file> [--json]",
+    "  node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic <topic> --packet <file> [--packet <file> ...] [--json]",
     "  node scripts/wiki-research.js --vault <absolute-path> file-report --topic <topic> --summary <summary> --source <wiki/sources/page.md> [--source <wiki/sources/page.md> ...] [--json]"
   ].join("\n");
 }
 
-function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   let args;
   try {
     args = parseArgs(argv);
@@ -375,18 +681,24 @@ function main(argv = process.argv.slice(2)) {
   }
 
   const command = args._[0];
-  if (!args.vault || !command || !["plan", "run-local", "file-report"].includes(command)) {
+  const commands = ["plan", "run-local", "validate-lane-packet", "merge-lanes", "file-report"];
+  const requiresVault = command !== "validate-lane-packet";
+  if (!command || !commands.includes(command) || (requiresVault && !args.vault)) {
     console.error(usage());
     return 2;
   }
 
   try {
-    const root = path.resolve(args.vault);
+    const root = args.vault ? path.resolve(args.vault) : null;
     let result;
-    if (command === "plan") {
+    if (command === "validate-lane-packet") {
+      result = validateLanePacketCommand(args);
+    } else if (command === "plan") {
       result = planResearch(root, args);
     } else if (command === "run-local") {
       result = runLocalResearch(root, args);
+    } else if (command === "merge-lanes") {
+      result = await mergeLanePackets(root, args);
     } else {
       result = fileResearchReport(root, args);
     }
@@ -399,14 +711,18 @@ function main(argv = process.argv.slice(2)) {
 }
 
 if (require.main === module) {
-  process.exitCode = main();
+  main().then((code) => {
+    process.exitCode = code;
+  });
 }
 
 module.exports = {
   DEFAULT_LANES,
   DEEP_LANES,
   fileResearchReport,
+  mergeLanePackets,
   planResearch,
   runLocalResearch,
+  validateLanePacketFile,
   parseArgs
 };

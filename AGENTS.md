@@ -44,6 +44,8 @@ node scripts/wiki-dragonscale.js --vault <absolute-path> init
 node scripts/wiki-dragonscale.js --vault <absolute-path> address --peek
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
+node scripts/wiki-research.js validate-lane-packet --packet <file> --json
+node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic "Topic" --packet <file> --json
 node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
 node scripts/wiki-index.js --vault <absolute-path>
 node scripts/wiki-lint.js --vault <absolute-path>
@@ -66,7 +68,7 @@ Deep lanes add: historical, adjacent, data.
 
 If `--plan` is present, produce a research plan and stop for confirmation before write-through execution.
 
-Use `skills/wiki-research` for the agentic workflow and `scripts/wiki-research.js file-report` for deterministic report filing once sources exist.
+Use `skills/wiki-research` for the agentic workflow. Lane agents return packets only; the parent validates packets, ingests accepted sources, and merges reports with `scripts/wiki-research.js merge-lanes`.
 
 ## Query
 
