@@ -68,6 +68,22 @@ _Avoid_: live canvas, REST canvas
 The V2 posture where DragonScale memory capabilities are enabled by default: `.vault-meta/`, deterministic addresses, log folds, DragonScale-aware lint, boundary-first research suggestions, and semantic tiling when local dependencies are available.
 _Avoid_: optional extension, manual add-on, disabled-by-default memory layer
 
+**Semantic Tiling Provider**:
+A local-only DragonScale mechanism that compares compiled wiki pages for overlap and returns `available`, `skipped-no-provider`, `skipped-no-model`, `review`, or `error` without calling remote embedding endpoints in the baseline helper.
+_Avoid_: remote embedding service, required dependency
+
+**Semantic Tiling Cache**:
+The `.vault-meta/tiling-cache.json` artifact written by the tiling helper when a local provider runs, containing status, thresholds, provider metadata, and review/error pairs for lint.
+_Avoid_: source manifest, research report
+
+**Semantic Tiling Report**:
+An optional `wiki/meta/` Markdown report generated from tiling results. It must stay vault-confined and is a maintenance artifact, not a compiled source or research report.
+_Avoid_: external report path, source page
+
+**Boundary Score Reason**:
+The outbound, inbound, and score details returned with DragonScale boundary candidates so no-topic research selection can explain why a page is on the edge of the graph.
+_Avoid_: hidden heuristic
+
 **First-run Helper**:
 A Codex-only Node utility that creates or updates the named vault registry and runs vault init, index, lint, and DragonScale status in one local setup flow.
 _Avoid_: installer, multi-runtime setup, Obsidian plugin installer
@@ -232,6 +248,10 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - First-version workflows capture **Durable Follow-ups** in reports instead of implementing inventory or dataset commands.
 - **Structural Provenance Lint** is the first-version quality gate; full audit is deferred.
 - **DragonScale Default** is the V2 memory-layer posture, not a manual optional add-on.
+- **Semantic Tiling Provider** is local-only in the baseline helper; missing provider or model states skip explicitly.
+- **Semantic Tiling Cache** is consumed by **Structural Provenance Lint** to surface review and error pairs.
+- **Semantic Tiling Report** is optional vault-local maintenance output under `wiki/meta/`.
+- **Boundary Score Reason** explains **Boundary-First Topic Selection** without mutating the vault.
 - **Codex Plugin Primary** is the implementation shape.
 - **Portable Protocol Fallback** is secondary.
 - **Node Utility Scripts** provide deterministic filesystem and structured-data operations for the first version.

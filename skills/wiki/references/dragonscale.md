@@ -34,6 +34,7 @@ Use `--peek` to inspect the next address without reserving it.
 node scripts/wiki-dragonscale.js --vault <vault> status
 node scripts/wiki-dragonscale.js --vault <vault> init
 node scripts/wiki-dragonscale.js --vault <vault> address --peek
+node scripts/wiki-dragonscale.js --vault <vault> boundary --json --top 5
 ```
 
 In V2, `node scripts/wiki-init.js --vault <vault> --title "<title>"` provisions this state by default. Use a V1-style no-DragonScale init only for compatibility tests or explicit migration work.
@@ -65,6 +66,8 @@ When the deterministic research helper emits a boundary block, treat it as a sug
 
 - `status: skipped` means DragonScale metadata is absent, so no boundary probe is available yet.
 - `status: available` means the helper found edge pages worth probing and included compact suggestions in the plan output.
+- Boundary scores ignore wikilinks inside fenced code blocks.
+- Boundary items include score reasons such as outbound and inbound link counts so no-topic topic selection can explain why a page is suggested.
 
 When `/wiki research --wiki <name>` has no topic, boundary suggestions are a selection UI, not permission to write. Ask the user to choose a candidate or provide an explicit topic before dispatching lanes or calling `merge-lanes`.
 
@@ -76,3 +79,31 @@ Semantic tiling is dependency-aware.
 - If embedding prerequisites are missing, emit an explicit skipped status.
 - A skipped tiling check is not a baseline failure.
 - Do not turn missing local dependencies into a broken vault status.
+
+The deterministic baseline ships only a local token-overlap provider for review and tests. It does not call remote embedding endpoints and does not add npm dependencies.
+
+```powershell
+node scripts/wiki-dragonscale.js --vault <vault> tile --peek --json
+node scripts/wiki-dragonscale.js --vault <vault> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
+```
+
+Provider config:
+
+```json
+{
+  "type": "local-token-overlap",
+  "model": "token-overlap-v1",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+Tiling statuses:
+
+- `available`: local provider ran and no pair crossed review thresholds.
+- `skipped-no-provider`: no local provider config was supplied.
+- `skipped-no-model`: provider config exists but no local model name was supplied.
+- `review`: one or more pairs crossed the review threshold.
+- `error`: one or more pairs crossed the error threshold.
+
+Tiling writes `.vault-meta/tiling-cache.json` unless `--peek` is used. Reports must stay under `wiki/meta/`; paths outside the vault are rejected. Lint maps skipped states to skipped checks, review pairs to warnings, and error pairs to errors.

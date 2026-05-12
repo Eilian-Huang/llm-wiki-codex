@@ -42,6 +42,9 @@ node scripts/wiki-init.js --vault <absolute-path> --title "Nutrition Wiki"
 node scripts/wiki-dragonscale.js --vault <absolute-path> status
 node scripts/wiki-dragonscale.js --vault <absolute-path> init
 node scripts/wiki-dragonscale.js --vault <absolute-path> address --peek
+node scripts/wiki-dragonscale.js --vault <absolute-path> boundary --json --top 5
+node scripts/wiki-dragonscale.js --vault <absolute-path> tile --peek --json
+node scripts/wiki-dragonscale.js --vault <absolute-path> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js validate-lane-packet --packet <file> --json

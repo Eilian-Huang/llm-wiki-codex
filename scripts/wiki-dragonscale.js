@@ -9,7 +9,8 @@ const {
   readBoundary,
   readDragonScaleStatus,
   reserveAddress,
-  runFold
+  runFold,
+  runSemanticTiling
 } = require("./lib/dragonscale");
 
 function parseArgs(argv) {
@@ -42,7 +43,9 @@ function usage() {
     "  node scripts/wiki-dragonscale.js --vault <absolute-path> address --rebuild",
     "  node scripts/wiki-dragonscale.js --vault <absolute-path> fold --dry-run --k 3",
     "  node scripts/wiki-dragonscale.js --vault <absolute-path> fold --commit --k 3",
-    "  node scripts/wiki-dragonscale.js --vault <absolute-path> boundary --json --top 5"
+    "  node scripts/wiki-dragonscale.js --vault <absolute-path> boundary --json --top 5",
+    "  node scripts/wiki-dragonscale.js --vault <absolute-path> tile --peek [--json]",
+    "  node scripts/wiki-dragonscale.js --vault <absolute-path> tile --provider <local-json> --report wiki/meta/tiling-report.md [--json]"
   ].join("\n");
 }
 
@@ -104,6 +107,25 @@ function main(argv = process.argv.slice(2)) {
         for (const item of result.items) {
           console.log(`${item.score}\t${item.file}\t${item.title}`);
         }
+      }
+      return 0;
+    }
+
+    if (command === "tile") {
+      const result = runSemanticTiling(vault, {
+        peek: Boolean(args.flags.peek),
+        provider: args.flags.provider || args.flags["provider-config"],
+        report: args.flags.report,
+        rebuildCache: Boolean(args.flags["rebuild-cache"])
+      });
+      if (args.flags.json) {
+        console.log(JSON.stringify(result));
+      } else if (result.skipped) {
+        console.log(`${result.status}: ${result.reason}`);
+      } else {
+        console.log(`${result.status}\t${result.pairCount} semantic tiling pair(s)`);
+        if (result.reportFile) console.log(`report\t${result.reportFile}`);
+        if (result.cacheFile) console.log(`cache\t${result.cacheFile}`);
       }
       return 0;
     }

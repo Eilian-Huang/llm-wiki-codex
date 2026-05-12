@@ -98,6 +98,52 @@ test("DragonScale valid vault reports semantic tiling as skipped without failing
   assert.ok(result.skipped.some((item) => item.code === "semantic-tiling-skipped" && item.status === "skipped"));
 });
 
+test("DragonScale lint reports semantic tiling review and error cache pairs", () => {
+  const vault = validVault({ dragonscale: true });
+  writeJson(path.join(vault, ".vault-meta", "tiling-cache.json"), {
+    version: 1,
+    status: "error",
+    generated_at: "2026-05-12T00:00:00.000Z",
+    pairs: [
+      {
+        left: "wiki/concepts/Creatine.md",
+        right: "wiki/entities/Examine.md",
+        score: 0.42,
+        severity: "review",
+        reason: "moderate semantic overlap"
+      },
+      {
+        left: "wiki/concepts/Creatine.md",
+        right: "wiki/reports/Protein-Timing.md",
+        score: 0.91,
+        severity: "error",
+        reason: "high semantic overlap"
+      }
+    ]
+  });
+
+  const result = lintVault(vault);
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.findings.some(
+      (finding) =>
+        finding.code === "semantic-tiling-review" &&
+        finding.severity === "warning" &&
+        finding.file === "wiki/concepts/Creatine.md" &&
+        finding.message.includes("wiki/entities/Examine.md")
+    )
+  );
+  assert.ok(
+    result.findings.some(
+      (finding) =>
+        finding.code === "semantic-tiling-error" &&
+        finding.severity === "error" &&
+        finding.file === "wiki/concepts/Creatine.md" &&
+        finding.message.includes("wiki/reports/Protein-Timing.md")
+    )
+  );
+});
+
 test("detects missing frontmatter and provenance", () => {
   const vault = validVault();
   write(path.join(vault, "wiki/concepts/Broken.md"), "# Broken\n\n[[Creatine]]\n");

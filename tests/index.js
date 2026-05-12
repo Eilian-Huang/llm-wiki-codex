@@ -9,6 +9,7 @@ require("./test-setup");
 require("./test-index");
 require("./test-lint");
 require("./test-dragonscale");
+require("./test-dragonscale-tiling");
 require("./test-canvas");
 require("./test-workflows");
 require("./test-url-ingest");

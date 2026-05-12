@@ -212,7 +212,7 @@ test("DragonScale boundary JSON is read-only and skips cleanly when metadata is 
   initDragonScale(vault);
   write(
     path.join(vault, "wiki", "concepts", "alpha.md"),
-    "---\ntitle: Alpha\nupdated: 2026-05-10\n---\n# Alpha\n\n[[beta]] [[gamma]] [[delta]]\n"
+    "---\ntitle: Alpha\nupdated: 2026-05-10\n---\n# Alpha\n\n[[beta]] [[gamma]] [[delta]]\n\n```text\n[[epsilon]] [[zeta]]\n```\n"
   );
   write(
     path.join(vault, "wiki", "entities", "beta.md"),
@@ -225,6 +225,14 @@ test("DragonScale boundary JSON is read-only and skips cleanly when metadata is 
   write(
     path.join(vault, "wiki", "sources", "delta.md"),
     "---\ntitle: Delta\nupdated: 2026-05-07\n---\n# Delta\n\n[[gamma]]\n"
+  );
+  write(
+    path.join(vault, "wiki", "concepts", "epsilon.md"),
+    "---\ntitle: Epsilon\nupdated: 2026-05-06\n---\n# Epsilon\n\n"
+  );
+  write(
+    path.join(vault, "wiki", "concepts", "zeta.md"),
+    "---\ntitle: Zeta\nupdated: 2026-05-05\n---\n# Zeta\n\n"
   );
 
   const beforeFiles = listRelativeFiles(vault);
@@ -239,6 +247,7 @@ test("DragonScale boundary JSON is read-only and skips cleanly when metadata is 
   assert.equal(payload.items.length, 3);
   assert.equal(payload.items[0].file, "wiki/concepts/alpha.md");
   assert.equal(payload.items[0].score, 3);
+  assert.deepEqual(payload.items[0].reasons, ["outbound=3", "inbound=0", "score=3"]);
   assert.deepEqual(listRelativeFiles(vault), beforeFiles);
   assert.equal(read(path.join(vault, "wiki", "log.md")), beforeLog);
   assert.equal(read(path.join(vault, "wiki", "index.md")), beforeIndex);

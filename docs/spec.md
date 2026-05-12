@@ -221,7 +221,7 @@ First-version lint is structural provenance lint. It checks:
 
 It does not perform fresh web fact-checking or full truth-seeking audit.
 
-DragonScale memory checks are V2 default behavior, not first-version lint. External-service-dependent checks such as semantic tiling should skip with an explicit status when local dependencies are unavailable.
+DragonScale memory checks are V2 default behavior, not first-version lint. Semantic tiling should skip with an explicit status when no local provider or local model is configured, and lint must treat that as a dependency gate rather than a broken vault. When tiling data exists, review-threshold pairs are lint warnings and error-threshold pairs are lint errors.
 
 ## DragonScale V2
 
@@ -237,6 +237,21 @@ DragonScale is the default V2 memory layer. It adds:
 DragonScale remains Codex-only and vault-local. It must not introduce multi-runtime packaging, global Obsidian setup, or live Obsidian automation.
 
 When DragonScale is enabled, all newly written compiled pages must either preserve an existing valid address or reserve a new one through the single-writer helper path, then update `.raw/.manifest.json.address_map`.
+
+Boundary scoring is read-only and ignores wikilinks inside fenced code blocks. Boundary result items expose outbound/inbound score reasons so no-topic research selection can explain candidates without writing anything.
+
+Semantic tiling runs through `scripts/wiki-dragonscale.js tile`. The default baseline provider is local-only; missing providers return `skipped-no-provider`, and provider configs without a model return `skipped-no-model`. Supported baseline fixture config:
+
+```json
+{
+  "type": "local-token-overlap",
+  "model": "token-overlap-v1",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+Tiling caches results under `.vault-meta/tiling-cache.json`. Optional reports must be vault-confined Markdown files under `wiki/meta/`.
 
 ## Implementation Constraints
 

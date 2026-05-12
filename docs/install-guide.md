@@ -103,9 +103,30 @@ V2 `wiki init` creates `.vault-meta/` by default. Inspect or maintain DragonScal
 node scripts/wiki-dragonscale.js --vault <vault> status
 node scripts/wiki-dragonscale.js --vault <vault> init
 node scripts/wiki-dragonscale.js --vault <vault> address --peek
+node scripts/wiki-dragonscale.js --vault <vault> boundary --json --top 5
+node scripts/wiki-dragonscale.js --vault <vault> tile --peek --json
 ```
 
 Use `node scripts/wiki-init.js --vault <vault> --title "Wiki" --no-dragonscale` only for deliberate V1-style compatibility tests or migration work.
+
+Semantic tiling is local-only. Without a provider config, tiling returns `skipped-no-provider` and lint remains baseline-clean. For local review runs, create a JSON provider config:
+
+```json
+{
+  "type": "local-token-overlap",
+  "model": "token-overlap-v1",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+Then run:
+
+```powershell
+node scripts/wiki-dragonscale.js --vault <vault> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
+```
+
+Reports are confined to `wiki/meta/`, and cache data is written to `.vault-meta/tiling-cache.json`.
 
 Open the initialized vault folder in Obsidian.
 

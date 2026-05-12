@@ -65,6 +65,62 @@ function addSkipped(skipped, code, vault, file, message) {
   skipped.push({ code, status: "skipped", file: displayFile, message });
 }
 
+function semanticTilingSkippedStatus(status) {
+  return status === "skipped" || status === "skipped-no-provider" || status === "skipped-no-model";
+}
+
+function lintSemanticTilingCache(root, findings, skipped) {
+  const cacheFile = path.join(root, ".vault-meta", "tiling-cache.json");
+  if (!fs.existsSync(cacheFile) || !fs.statSync(cacheFile).isFile()) return;
+
+  let cache;
+  try {
+    cache = JSON.parse(readText(cacheFile));
+  } catch {
+    add(findings, "invalid-semantic-tiling-cache", "error", root, cacheFile, "Semantic tiling cache is not valid JSON.");
+    return;
+  }
+
+  if (semanticTilingSkippedStatus(cache.status)) {
+    addSkipped(
+      skipped,
+      "semantic-tiling-skipped",
+      root,
+      cacheFile,
+      cache.reason || `Semantic tiling skipped with status ${cache.status}.`
+    );
+    return;
+  }
+
+  const pairs = Array.isArray(cache.pairs) ? cache.pairs : [];
+  for (const pair of pairs) {
+    if (!pair || typeof pair !== "object") continue;
+    const left = typeof pair.left === "string" ? pair.left : cacheFile;
+    const right = typeof pair.right === "string" ? pair.right : "unknown target";
+    const score = Number.isFinite(Number(pair.score)) ? Number(pair.score).toFixed(4) : "unknown";
+    if (pair.severity === "review") {
+      add(
+        findings,
+        "semantic-tiling-review",
+        "warning",
+        root,
+        left,
+        `Semantic tiling review pair with ${right} at score ${score}: ${pair.reason || "review threshold met"}.`
+      );
+    }
+    if (pair.severity === "error") {
+      add(
+        findings,
+        "semantic-tiling-error",
+        "error",
+        root,
+        left,
+        `Semantic tiling error pair with ${right} at score ${score}: ${pair.reason || "error threshold met"}.`
+      );
+    }
+  }
+}
+
 function wikiTargets(vault) {
   const targets = new Set();
   for (const file of walkMarkdown(path.join(vault, "wiki"))) {
@@ -168,7 +224,7 @@ function lintDragonScaleState(root, findings, skipped, manifestData, wikiFiles) 
   try {
     const parsed = JSON.parse(readText(thresholdsFile));
     const tiling = parsed && parsed.semantic_tiling;
-    if (tiling && tiling.status === "skipped") {
+    if (tiling && semanticTilingSkippedStatus(tiling.status)) {
       addSkipped(
         skipped,
         "semantic-tiling-skipped",
@@ -180,6 +236,7 @@ function lintDragonScaleState(root, findings, skipped, manifestData, wikiFiles) 
   } catch {
     // Ignore malformed optional threshold metadata here.
   }
+  lintSemanticTilingCache(root, findings, skipped);
 }
 
 function resolveMarkdownHref(baseFile, href) {

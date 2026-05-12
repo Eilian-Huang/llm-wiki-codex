@@ -17,7 +17,7 @@ Current verified baseline:
 - Deterministic Node helpers for registry, setup, init, ingest, query save, research plan/run-local/file-report, index, lint, canvas, and DragonScale.
 - V2.1 source ingest parity: local text/Markdown ingest, HTTP(S) URL ingest with conservative readable extraction, image source records, source hash delta tracking, unchanged-source skips, force reprocessing, and DragonScale address preservation.
 - V2.1 live research substrate: lane packet validation, parent-owned lane merge, blocked/skipped lane reporting, and boundary-first no-topic selection without auto-write.
-- V2 DragonScale default: `.vault-meta/`, stable `c-NNNNNN` page addresses, address-map sync, fold helpers, boundary scoring, and DragonScale-aware lint.
+- V2 DragonScale default: `.vault-meta/`, stable `c-NNNNNN` page addresses, address-map sync, fold helpers, boundary scoring, semantic tiling states, and DragonScale-aware lint.
 - First-run setup helper: `node scripts/wiki-setup.js --wiki <name> --vault <path> --title "<title>"`.
 - Local-source research substrate: lane planning, `run-local`, report filing, index/log/hot refresh, and lint-compatible closeout.
 
@@ -85,11 +85,17 @@ Complete goal-ready gap plan: `.omx/plans/2026-05-12-complete-claude-obsidian-ga
 
 Goal: make DragonScale and research outputs more useful without changing the public command surface.
 
+Completed in Goal 3:
+
 - Add semantic tiling MVP through a local-only provider path.
 - Keep missing local embedding support as structured skipped status.
-- Reject non-local embedding endpoints unless explicitly opted in.
+- Reject non-local embedding endpoints in the baseline helper.
 - Cache tiling state under `.vault-meta/` and keep report paths confined to the vault.
 - Integrate tiling results into lint as skipped, review, or error without making unavailable providers fail baseline checks.
+- Harden boundary scoring by ignoring fenced-code wikilinks and exposing score reasons.
+
+Remaining V2.2 work:
+
 - Strengthen research reports with claim tables, evidence-for/evidence-against, confidence, caveats, rejected-source notes, and durable follow-ups.
 - Support thesis-style research outputs under `wiki/theses/` as a research output mode.
 - Do not add a public `/wiki thesis` command unless a future ADR reopens the command set.

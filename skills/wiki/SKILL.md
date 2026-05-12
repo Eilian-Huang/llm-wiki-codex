@@ -46,7 +46,7 @@ Deterministic helpers:
 - Registry: `node scripts/wiki-registry.js resolve --wiki <name>`
 - First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--default] [--no-dragonscale]`
 - Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`
-- DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, and `address --peek`
+- DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, `address --peek`, `boundary --json --top 5`, and `tile --peek --json`
 - Ingest helper: `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]`
 - Query save helper: `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" --source "wiki/sources/<page>.md"`
 - Research report helper: `node scripts/wiki-research.js --vault <absolute-path> file-report --topic "<topic>" --summary "<summary>" --source "wiki/sources/<page>.md"`
@@ -77,7 +77,7 @@ When the user runs `/wiki` without an operation:
 2. Read `wiki/hot.md` and `wiki/index.md` when present.
 3. Report whether the vault looks initialized by checking the expected `.raw/`, `wiki/`, and `wiki/canvases/` structure.
 4. Summarize the most recent hot-cache or log activity when available.
-5. If `.vault-meta/` exists, summarize the DragonScale state that matters to the user: address availability, fold status, and whether semantic tiling is active or skipped.
+5. If `.vault-meta/` exists, summarize the DragonScale state that matters to the user: address availability, fold status, boundary candidates when relevant, and semantic tiling status (`available`, `skipped-no-provider`, `skipped-no-model`, `review`, or `error`).
 6. Suggest the next valid first-version command if setup is incomplete or the user needs a workflow handoff.
 
 ## `/wiki init` Workflow

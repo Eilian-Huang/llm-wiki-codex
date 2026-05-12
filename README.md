@@ -75,9 +75,28 @@ DragonScale is default-on in V2 vaults, but remains vault-local and Codex-only. 
 node scripts/wiki-dragonscale.js --vault <vault> status
 node scripts/wiki-dragonscale.js --vault <vault> init
 node scripts/wiki-dragonscale.js --vault <vault> address --peek
+node scripts/wiki-dragonscale.js --vault <vault> boundary --json --top 5
+node scripts/wiki-dragonscale.js --vault <vault> tile --peek --json
 ```
 
 Use `--no-dragonscale` only when you intentionally need the old V1-style init behavior for compatibility tests or migration work.
+
+Semantic tiling is local-only in the baseline path. Without an explicit local provider config, `tile --peek` returns `skipped-no-provider` and lint treats that as a dependency gate, not a broken vault. A deterministic local token-overlap provider can be configured for fixture or local review runs:
+
+```json
+{
+  "type": "local-token-overlap",
+  "model": "token-overlap-v1",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+```powershell
+node scripts/wiki-dragonscale.js --vault <vault> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
+```
+
+Tiling caches results under `.vault-meta/tiling-cache.json`, writes reports only inside `wiki/meta/`, and surfaces review/error pairs through lint.
 
 ## Vault Structure
 
@@ -139,6 +158,7 @@ node scripts/wiki-research.js validate-lane-packet --packet D:\Downloads\academi
 node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
 node scripts/wiki-research.js --vault D:\Wikis\nutrition file-report --topic "Creatine" --summary "..." --source "wiki/sources/source-title.md"
+node scripts/wiki-dragonscale.js --vault D:\Wikis\nutrition tile --peek --json
 ```
 
 `wiki-ingest.js` accepts local text/Markdown files, HTTP(S) URLs, and local image files. URL ingest uses Node built-ins plus conservative readable extraction, image ingest records auditable image provenance without faking OCR/vision text, repeated unchanged sources report `unchanged`, and `--force` reprocesses a source while preserving stable DragonScale addresses.

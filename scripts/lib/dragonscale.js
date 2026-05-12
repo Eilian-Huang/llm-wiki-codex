@@ -18,6 +18,32 @@ const DEFAULT_THRESHOLDS = {
     reason: "local embeddings unavailable by default"
   }
 };
+const TILING_CACHE_VERSION = 1;
+const DEFAULT_TILING_REVIEW_THRESHOLD = 0.35;
+const DEFAULT_TILING_ERROR_THRESHOLD = 0.75;
+const TILING_STOP_WORDS = new Set([
+  "about",
+  "after",
+  "also",
+  "and",
+  "are",
+  "because",
+  "between",
+  "but",
+  "for",
+  "from",
+  "has",
+  "have",
+  "into",
+  "its",
+  "not",
+  "that",
+  "the",
+  "their",
+  "this",
+  "through",
+  "with"
+]);
 
 function resolveVault(vault) {
   return path.resolve(vault);
@@ -37,6 +63,10 @@ function legacyPagesFile(vault) {
 
 function thresholdsFile(vault) {
   return path.join(metadataDir(vault), "tiling-thresholds.json");
+}
+
+function tilingCacheFile(vault) {
+  return path.join(metadataDir(vault), "tiling-cache.json");
 }
 
 function manifestFile(vault) {
@@ -371,6 +401,273 @@ function fileRecency(file, parsed) {
   return fs.statSync(file).mtimeMs;
 }
 
+function stripFencedCodeBlocks(markdown) {
+  const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+  const kept = [];
+  let fence = null;
+
+  for (const line of lines) {
+    const match = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (match) {
+      const marker = match[1];
+      if (!fence) {
+        fence = { char: marker[0], length: marker.length };
+        continue;
+      }
+      if (marker[0] === fence.char && marker.length >= fence.length) {
+        fence = null;
+        continue;
+      }
+    }
+    if (!fence) kept.push(line);
+  }
+
+  return kept.join("\n");
+}
+
+function readSemanticTilingThresholds(vault, providerConfig = {}) {
+  let reviewThreshold = DEFAULT_TILING_REVIEW_THRESHOLD;
+  let errorThreshold = DEFAULT_TILING_ERROR_THRESHOLD;
+
+  try {
+    const parsed = readJson(thresholdsFile(vault));
+    const semantic = parsed && parsed.semantic_tiling && typeof parsed.semantic_tiling === "object"
+      ? parsed.semantic_tiling
+      : {};
+    if (Number.isFinite(Number(semantic.review_threshold))) {
+      reviewThreshold = Number(semantic.review_threshold);
+    }
+    if (Number.isFinite(Number(semantic.error_threshold))) {
+      errorThreshold = Number(semantic.error_threshold);
+    }
+  } catch {
+    // Tiling thresholds are optional metadata; use conservative defaults.
+  }
+
+  if (Number.isFinite(Number(providerConfig.review_threshold))) {
+    reviewThreshold = Number(providerConfig.review_threshold);
+  }
+  if (Number.isFinite(Number(providerConfig.error_threshold))) {
+    errorThreshold = Number(providerConfig.error_threshold);
+  }
+  if (errorThreshold < reviewThreshold) {
+    throw new Error("semantic tiling error_threshold must be greater than or equal to review_threshold.");
+  }
+
+  return { review_threshold: reviewThreshold, error_threshold: errorThreshold };
+}
+
+function readSemanticTilingProvider(providerFile) {
+  if (!providerFile) {
+    return {
+      skipped: true,
+      status: "skipped-no-provider",
+      reason: "Local semantic tiling provider is not configured."
+    };
+  }
+
+  const file = path.resolve(providerFile);
+  if (!pathExists(file)) {
+    throw new Error(`semantic tiling provider config does not exist: ${providerFile}`);
+  }
+  const config = readJson(file);
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("semantic tiling provider config must be a JSON object.");
+  }
+  if (config.enabled === false) {
+    return {
+      skipped: true,
+      status: "skipped-no-provider",
+      reason: "Local semantic tiling provider is disabled."
+    };
+  }
+  if (config.type !== "local-token-overlap") {
+    throw new Error("semantic tiling provider must be local-token-overlap for the Codex-only baseline.");
+  }
+  if (typeof config.model !== "string" || config.model.trim() === "") {
+    return {
+      skipped: true,
+      status: "skipped-no-model",
+      reason: "Local semantic tiling provider is missing a model name."
+    };
+  }
+
+  return {
+    skipped: false,
+    type: "local-token-overlap",
+    model: config.model.trim(),
+    config
+  };
+}
+
+function collectSemanticTilingPages(vault) {
+  const root = resolveVault(vault);
+  const pages = [];
+  for (const dirName of COMPILED_DIRS) {
+    for (const file of walkMarkdown(path.join(wikiRoot(root), dirName))) {
+      if (path.basename(file) === "_index.md") continue;
+      const parsed = parseFrontmatter(readText(file));
+      const content = [
+        parsed.data.title || path.basename(file, ".md"),
+        parsed.data.summary || "",
+        parsed.body || ""
+      ].join("\n");
+      const tokens = tokenizeForTiling(content);
+      if (tokens.size === 0) continue;
+      pages.push({
+        file: rel(root, file),
+        title: parsed.data.title || path.basename(file, ".md"),
+        tokens
+      });
+    }
+  }
+  return pages;
+}
+
+function tokenizeForTiling(text) {
+  const clean = stripFencedCodeBlocks(text).toLowerCase();
+  const tokens = new Set();
+  for (const match of clean.matchAll(/[a-z0-9][a-z0-9-]{2,}/g)) {
+    const token = match[0].replace(/^-+|-+$/g, "");
+    if (token.length < 3 || TILING_STOP_WORDS.has(token)) continue;
+    tokens.add(token);
+  }
+  return tokens;
+}
+
+function tokenJaccard(left, right) {
+  let intersection = 0;
+  for (const token of left) {
+    if (right.has(token)) intersection += 1;
+  }
+  const union = new Set([...left, ...right]).size;
+  return union === 0 ? 0 : intersection / union;
+}
+
+function pairSeverity(score, thresholds) {
+  if (score >= thresholds.error_threshold) return "error";
+  if (score >= thresholds.review_threshold) return "review";
+  return null;
+}
+
+function computeSemanticTilingPairs(pages, thresholds) {
+  const pairs = [];
+  for (let leftIndex = 0; leftIndex < pages.length; leftIndex += 1) {
+    for (let rightIndex = leftIndex + 1; rightIndex < pages.length; rightIndex += 1) {
+      const left = pages[leftIndex];
+      const right = pages[rightIndex];
+      const score = tokenJaccard(left.tokens, right.tokens);
+      const severity = pairSeverity(score, thresholds);
+      if (!severity) continue;
+      pairs.push({
+        left: left.file,
+        right: right.file,
+        score: Number(score.toFixed(4)),
+        severity,
+        reason: `${severity === "error" ? "high" : "moderate"} semantic overlap`
+      });
+    }
+  }
+  return pairs.sort((left, right) => right.score - left.score || left.left.localeCompare(right.left) || left.right.localeCompare(right.right));
+}
+
+function resolveTilingReportFile(vault, reportPath) {
+  const root = resolveVault(vault);
+  const resolved = path.isAbsolute(reportPath) ? path.resolve(reportPath) : path.resolve(root, reportPath);
+  const relative = rel(root, resolved);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error("semantic tiling report path must stay inside the vault.");
+  }
+  if (!relative.startsWith("wiki/meta/") || !relative.endsWith(".md")) {
+    throw new Error("semantic tiling report path must be a Markdown file under wiki/meta/.");
+  }
+  return { file: resolved, relative };
+}
+
+function buildSemanticTilingReport(result) {
+  const date = new Date().toISOString().slice(0, 10);
+  const rows = result.pairs.length
+    ? result.pairs.map((pair) => `| ${pair.severity} | ${pair.score.toFixed(4)} | ${pair.left} | ${pair.right} | ${pair.reason} |`)
+    : ["| available | 0.0000 |  |  | No review-threshold pairs found. |"];
+  const body = [
+    "# Semantic Tiling Report",
+    "",
+    `Status: ${result.status}`,
+    `Provider: ${result.provider.type} (${result.provider.model})`,
+    "",
+    "| Severity | Score | Left | Right | Reason |",
+    "|---|---:|---|---|---|",
+    ...rows,
+    ""
+  ].join("\n");
+  return stringifyFrontmatter(
+    {
+      type: "meta",
+      title: "Semantic Tiling Report",
+      created: date,
+      updated: date,
+      tags: ["dragonscale", "tiling"],
+      status: result.status
+    },
+    body
+  );
+}
+
+function runSemanticTiling(vault, options = {}) {
+  const root = resolveVault(vault);
+  const reportTarget = options.report ? resolveTilingReportFile(root, options.report) : null;
+  const provider = readSemanticTilingProvider(options.provider);
+
+  if (provider.skipped) {
+    return {
+      ok: true,
+      skipped: true,
+      status: provider.status,
+      reason: provider.reason,
+      pairs: []
+    };
+  }
+
+  const thresholds = readSemanticTilingThresholds(root, provider.config);
+  const pages = collectSemanticTilingPages(root);
+  const pairs = computeSemanticTilingPairs(pages, thresholds);
+  const status = pairs.some((pair) => pair.severity === "error") ? "error" : pairs.length > 0 ? "review" : "available";
+  const result = {
+    ok: status !== "error",
+    skipped: false,
+    status,
+    provider: {
+      type: provider.type,
+      model: provider.model
+    },
+    thresholds,
+    pageCount: pages.length,
+    pairCount: pairs.length,
+    pairs
+  };
+
+  if (!options.peek) {
+    const cache = {
+      version: TILING_CACHE_VERSION,
+      status,
+      generated_at: new Date().toISOString(),
+      provider: result.provider,
+      thresholds,
+      page_count: pages.length,
+      pair_count: pairs.length,
+      pairs
+    };
+    writeJson(tilingCacheFile(root), cache);
+    result.cacheFile = rel(root, tilingCacheFile(root));
+    if (reportTarget) {
+      writeText(reportTarget.file, buildSemanticTilingReport(result));
+      result.reportFile = reportTarget.relative;
+    }
+  }
+
+  return result;
+}
+
 function readBoundary(vault, top = DEFAULT_THRESHOLDS.boundary.top_default) {
   const root = resolveVault(vault);
   if (!hasDragonScale(root)) {
@@ -390,7 +687,7 @@ function readBoundary(vault, top = DEFAULT_THRESHOLDS.boundary.top_default) {
     const text = readText(file);
     const parsed = parseFrontmatter(text);
     const key = path.basename(file, ".md").toLowerCase();
-    const outbound = extractWikiLinks(text)
+    const outbound = extractWikiLinks(stripFencedCodeBlocks(parsed.body || text))
       .map((link) => link.target.toLowerCase())
       .filter(Boolean);
     pages.set(key, {
@@ -411,14 +708,19 @@ function readBoundary(vault, top = DEFAULT_THRESHOLDS.boundary.top_default) {
   }
 
   const items = [...pages.entries()]
-    .map(([key, page]) => ({
-      file: page.file,
-      title: page.title,
-      outDegree: page.outDegree,
-      inDegree: inbound.get(key) || 0,
-      score: page.outDegree - (inbound.get(key) || 0),
-      updated: new Date(page.recency).toISOString()
-    }))
+    .map(([key, page]) => {
+      const inDegree = inbound.get(key) || 0;
+      const score = page.outDegree - inDegree;
+      return {
+        file: page.file,
+        title: page.title,
+        outDegree: page.outDegree,
+        inDegree,
+        score,
+        reasons: [`outbound=${page.outDegree}`, `inbound=${inDegree}`, `score=${score}`],
+        updated: new Date(page.recency).toISOString()
+      };
+    })
     .sort((left, right) => right.score - left.score || Date.parse(right.updated) - Date.parse(left.updated) || left.file.localeCompare(right.file))
     .slice(0, Math.max(0, top));
 
@@ -436,5 +738,8 @@ module.exports = {
   rebuildAddressCounter,
   readDragonScaleStatus,
   runFold,
-  readBoundary
+  readBoundary,
+  runSemanticTiling,
+  stripFencedCodeBlocks,
+  tilingCacheFile
 };
