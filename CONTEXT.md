@@ -64,6 +64,10 @@ _Avoid_: log, full index
 An Obsidian `.canvas` artifact maintained by Codex through filesystem writes, without requiring Obsidian REST API, MCP, or GUI automation.
 _Avoid_: live canvas, REST canvas
 
+**Media Canvas Node**:
+A vault-relative `.canvas` file node for an image, PDF, Markdown note, or other attachment. Codex may size common media nodes for review, but the stored path must remain portable and confined to the named vault.
+_Avoid_: absolute media path, external file node
+
 **DragonScale Default**:
 The V2 posture where DragonScale memory capabilities are enabled by default: `.vault-meta/`, deterministic addresses, log folds, DragonScale-aware lint, boundary-first research suggestions, and semantic tiling when local dependencies are available.
 _Avoid_: optional extension, manual add-on, disabled-by-default memory layer
@@ -91,6 +95,10 @@ _Avoid_: installer, multi-runtime setup, Obsidian plugin installer
 **Vault-Local Scaffold**:
 The first-version setup behavior that creates only files and folders inside the target named vault, including basic `.obsidian/` config, templates, wiki directories, indexes, hot cache, log, overview, and optional CSS snippet.
 _Avoid_: Obsidian installer, plugin installer, global Obsidian setup
+
+**Optional Obsidian Integration**:
+User-managed Obsidian REST, MCP, CLI, or GUI automation that may help a personal workflow but is not required by the Codex product runtime, install path, init path, or verification path.
+_Avoid_: required Obsidian integration, hidden runtime dependency
 
 **Wiki Init**:
 The user-facing `/wiki init` command that performs **Vault-Local Scaffold** for a named vault.
@@ -253,6 +261,8 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Hot Cache** is part of the operation prelude for **Wiki Command** workflows.
 - **Hot Cache** must be refreshed after research, ingest, saved query answers, scaffold changes, and other meaningful wiki writes.
 - **File Canvas** is the first-version canvas capability.
+- **Media Canvas Node** extends **File Canvas** without requiring live Obsidian automation.
+- **Optional Obsidian Integration** stays outside **Vault-Local Scaffold** and required install.
 - **Vault-Local Scaffold** is the first-version setup scope.
 - **First-run Helper** reduces setup friction without becoming a packaging layer.
 - **Wiki Init** is the command name for **Vault-Local Scaffold**.
@@ -299,6 +309,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - The **First-run Helper** composes **Vault Registry**, **Wiki Init**, **DragonScale Default**, **Structural Provenance Lint**, and index refresh into one Codex-only setup path.
 - The **Research Orchestration Substrate** supports **Multi-Agent Research** without replacing live Codex agent judgment for source discovery.
 - `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, and multi-runtime packaging generators are rejected product surfaces because **Codex Plugin Primary** is the packaging contract.
+- REST, MCP, CLI, and GUI Obsidian integrations are **Optional Obsidian Integration** references, not product-runtime requirements.
 
 ## Example dialogue
 

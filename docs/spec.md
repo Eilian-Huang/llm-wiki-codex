@@ -204,7 +204,13 @@ wiki/canvases/research.canvas
 
 No Obsidian REST API, MCP, or GUI automation is required.
 
-First-version canvas helpers support starter canvases, status, text nodes, group zones, and idempotent file nodes.
+First-version canvas helpers support starter canvases, status, text nodes, group zones, and idempotent file nodes for Markdown notes, images, PDFs, and other vault attachments.
+
+Canvas file-node paths must be vault-relative and remain inside the target vault. Helpers should reject absolute paths and escaping paths instead of writing non-portable canvas references.
+
+Canvas helpers must preserve unknown root, node, and edge fields when updating `.canvas` JSON. This keeps Obsidian-owned or future canvas metadata intact while Codex maintains its supported nodes.
+
+Optional Obsidian REST, MCP, CLI, or GUI integrations may be referenced as user-managed workflow aids, but they must stay outside required install, init, and verification paths.
 
 ## Lint
 

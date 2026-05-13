@@ -17,6 +17,7 @@ Load these before acting:
 
 - `../wiki/references/commands.md`
 - `../wiki/references/canvas.md`
+- `../wiki/references/obsidian-optional-integrations.md` only if the user asks about REST, MCP, CLI, or live Obsidian automation.
 
 ## Prelude
 
@@ -28,9 +29,10 @@ Load these before acting:
 
 1. Treat the command with no canvas sub-operation as a status check for the resolved vault.
 2. For create operations, run `node scripts/wiki-canvas.js --vault <absolute-path> create --name <name>`.
-3. For file attachments, run `node scripts/wiki-canvas.js --vault <absolute-path> add-file --canvas <name> --file <vault-relative-path>`.
-4. Keep file paths vault-relative.
-5. Use canvas writes to complement the compiled wiki, not replace it.
+3. For note, image, PDF, or attachment nodes, run `node scripts/wiki-canvas.js --vault <absolute-path> add-file --canvas <name> --file <vault-relative-path>`.
+4. Keep file paths vault-relative and inside the vault.
+5. Preserve existing canvas JSON fields that the helper does not understand.
+6. Use canvas writes to complement the compiled wiki, not replace it.
 
 ## Closeout
 
@@ -44,5 +46,6 @@ After any canvas write:
 ## Guardrails
 
 - Do not skip the hot-cache prelude for visual work.
-- Do not promise unsupported first-version canvas operations beyond status, create, and add-file.
+- Do not promise unsupported first-version canvas operations beyond status, create, add-text, zone, and add-file.
 - Do not use absolute paths inside `.canvas` file references.
+- Do not use Obsidian REST, MCP, or GUI automation for the baseline canvas path.

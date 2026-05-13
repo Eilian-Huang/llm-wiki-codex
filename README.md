@@ -174,7 +174,11 @@ node scripts/wiki-canvas.js --vault D:\Wikis\nutrition status --canvas research
 node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-text --canvas research --text "## Open Questions"
 node scripts/wiki-canvas.js --vault D:\Wikis\nutrition zone --canvas research --label Studies --color 5
 node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file wiki/reports/research-creatine.md
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file _attachments/chart.png
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file _attachments/paper.pdf
 ```
+
+Canvas helpers are filesystem-only. File nodes use vault-relative paths, reject targets outside the vault, preserve unknown `.canvas` JSON fields, and size image/PDF attachments for easier Obsidian review. Optional Obsidian REST, MCP, CLI, or GUI integrations can be documented separately for personal workflows, but they are not required by the product runtime or `wiki init`.
 
 ## Verification
 

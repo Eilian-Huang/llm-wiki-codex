@@ -130,6 +130,17 @@ Reports are confined to `wiki/meta/`, and cache data is written to `.vault-meta/
 
 Open the initialized vault folder in Obsidian.
 
+Canvas helpers write `.canvas` JSON directly and can add vault-relative note, image, PDF, or attachment nodes:
+
+```powershell
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition create --name research
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file wiki/reports/research-creatine.md
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file _attachments/chart.png
+node scripts/wiki-canvas.js --vault D:\Wikis\nutrition add-file --canvas research --file _attachments/paper.pdf
+```
+
+These helpers preserve unknown canvas metadata and do not require Obsidian REST API, MCP, CLI, GUI automation, or community plugins. Treat those integrations as optional, user-managed workflow aids rather than product installation steps.
+
 ## 5. Use The Wiki
 
 ```text

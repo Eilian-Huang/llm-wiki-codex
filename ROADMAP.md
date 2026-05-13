@@ -107,6 +107,13 @@ Remaining V2.2 work is closed; later polish continues under V2.3/V3.
 
 Goal: improve reliability and onboarding after the core research gaps are closed.
 
+Completed in Goal 5:
+
+- Extend file-based canvas helpers to support vault-relative image and PDF attachment nodes.
+- Preserve unknown Obsidian canvas JSON fields when Codex updates supported nodes.
+- Document optional Obsidian REST, MCP, CLI, and GUI integrations as user-managed workflow aids, not product runtime or init requirements.
+- Keep canvas support filesystem-first and Codex-only.
+
 - Add a Codex-local operation preflight/closeout helper if it materially reduces missed hot-cache/index/lint closeout steps.
 - Keep the helper explicit; do not add Claude-style runtime hooks, auto-commit hooks, or global Obsidian automation.
 - Add a small curated example vault after reference checkouts are removed.

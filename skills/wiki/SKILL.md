@@ -20,6 +20,7 @@ Load these before acting:
 - `references/commands.md`
 - `references/vault-structure.md`
 - `references/dragonscale.md`
+- `references/obsidian-optional-integrations.md` only when the user asks about optional Obsidian REST, MCP, CLI, or GUI integration.
 
 ## Prelude
 

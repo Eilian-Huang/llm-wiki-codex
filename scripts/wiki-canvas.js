@@ -39,6 +39,38 @@ function displayName(name) {
     .join(" ");
 }
 
+function toPosix(value) {
+  return value.replace(/\\/g, "/");
+}
+
+function resolveVaultRelativeFile(vault, relativeFile) {
+  const root = path.resolve(vault);
+  const normalized = toPosix(String(relativeFile || "").trim());
+  if (!normalized) throw new Error("Missing --file <vault-relative-path>.");
+  if (path.isAbsolute(normalized) || /^[A-Za-z]:/.test(normalized)) {
+    throw new Error("Canvas file node paths must be vault-relative.");
+  }
+
+  const target = path.resolve(root, normalized);
+  const relative = toPosix(path.relative(root, target));
+  if (relative.startsWith("../") || relative === ".." || path.isAbsolute(relative)) {
+    throw new Error("Canvas file node target must stay inside the vault.");
+  }
+  if (!fs.existsSync(target)) throw new Error(`Canvas file node target does not exist: ${relative}`);
+  return { target, relative };
+}
+
+function fileNodeDimensions(relativeFile) {
+  const extension = path.extname(relativeFile).toLowerCase();
+  if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"].includes(extension)) {
+    return { width: 420, height: 260 };
+  }
+  if (extension === ".pdf") {
+    return { width: 480, height: 620 };
+  }
+  return { width: 360, height: 240 };
+}
+
 function starterCanvas(name) {
   return {
     nodes: [
@@ -126,21 +158,20 @@ function nextPosition(canvas, width, height, zoneLabel = "General") {
 }
 
 function addFileNode(vault, canvasName, relativeFile) {
-  const normalized = relativeFile.replace(/\\/g, "/");
-  const target = path.join(vault, normalized);
-  if (!fs.existsSync(target)) throw new Error(`Canvas file node target does not exist: ${normalized}`);
+  const { relative: normalized } = resolveVaultRelativeFile(vault, relativeFile);
   const file = createCanvas(vault, canvasName);
   const canvas = readCanvas(file);
   if (!canvas.nodes.some((node) => node.type === "file" && node.file === normalized)) {
-    const position = nextPosition(canvas, 360, 240);
+    const dimensions = fileNodeDimensions(normalized);
+    const position = nextPosition(canvas, dimensions.width, dimensions.height);
     canvas.nodes.push({
       id: `file-${Buffer.from(normalized).toString("hex").slice(0, 16)}`,
       type: "file",
       file: normalized,
       x: position.x,
       y: position.y,
-      width: 360,
-      height: 240
+      width: dimensions.width,
+      height: dimensions.height
     });
     writeJson(file, canvas);
   }

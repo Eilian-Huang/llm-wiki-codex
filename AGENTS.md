@@ -12,6 +12,7 @@ This repository defines a Codex-native, Codex-only Obsidian wiki companion. The 
 - Treat `.raw/` as immutable after ingestion.
 - Treat `wiki/` as compiled, agent-maintained synthesis.
 - Use dual links for compiled cross-references when practical: `[[Name]] ([Name](../concepts/Name.md))`.
+- Canvas file nodes must use vault-relative paths, stay inside the named vault, and preserve unknown `.canvas` JSON fields.
 - DragonScale is default-on in V2, but remains vault-local. Address reservation is single-writer, and semantic tiling should report an explicit skipped status when local embedding dependencies are unavailable.
 - Do not add multi-runtime packaging, generated prompt mirrors, `.claude-plugin/`, `.windsurf/`, `CLAUDE.md`, or `GEMINI.md`.
 - After meaningful writes, refresh indexes, append `wiki/log.md`, refresh `wiki/hot.md`, and run lint.
@@ -54,6 +55,7 @@ node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic
 node scripts/wiki-index.js --vault <absolute-path>
 node scripts/wiki-lint.js --vault <absolute-path>
 node scripts/wiki-canvas.js --vault <absolute-path> create --name research
+node scripts/wiki-canvas.js --vault <absolute-path> add-file --canvas research --file "_attachments/chart.png"
 ```
 
 Run tests before claiming completion:
