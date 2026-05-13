@@ -7,12 +7,18 @@ const { ensureCompiledPageAddress } = require("./lib/dragonscale");
 const { parseFrontmatter, stringifyFrontmatter } = require("./lib/frontmatter");
 const { pathExists, readText, writeText } = require("./lib/fs");
 const { slugify } = require("./lib/slug");
-const { generateIndexes } = require("./wiki-index");
+const { COMPILED_DIRS, generateIndexes } = require("./wiki-index");
+
+const QUERY_MODES = new Set(["quick", "standard", "deep"]);
 
 function parseArgs(argv) {
   const args = { _: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === "--json") {
+      args.json = true;
+      continue;
+    }
     if (arg.startsWith("--")) {
       args[arg.slice(2)] = argv[i + 1];
       i += 1;
@@ -37,6 +43,78 @@ function toPosix(value) {
 
 function unique(items) {
   return [...new Set(items.filter(Boolean))].sort();
+}
+
+function listMarkdownFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith(".md") && name !== "_index.md")
+    .sort()
+    .map((name) => path.join(dir, name));
+}
+
+function compiledPageCount(vault) {
+  const root = path.resolve(vault);
+  return COMPILED_DIRS.reduce((count, dirName) => count + listMarkdownFiles(path.join(root, "wiki", dirName)).length, 0);
+}
+
+function normalizeQueryMode(mode) {
+  const value = mode || "standard";
+  if (!QUERY_MODES.has(value)) {
+    throw new Error(`mode must be one of: ${[...QUERY_MODES].join(", ")}.`);
+  }
+  return value;
+}
+
+function readPlanForMode(mode) {
+  if (mode === "quick") return ["wiki/hot.md", "wiki/index.md"];
+  if (mode === "deep") {
+    return [
+      "wiki/hot.md",
+      "wiki/index.md",
+      "relevant sub-indexes",
+      "targeted compiled pages",
+      "cross-reference traversal"
+    ];
+  }
+  return ["wiki/hot.md", "wiki/index.md", "relevant sub-indexes", "targeted compiled pages"];
+}
+
+function notesForMode(mode, pageCount) {
+  const notes = [
+    "Answer from compiled wiki evidence first.",
+    "Save only after the user accepts the save offer."
+  ];
+  if (mode === "quick") {
+    notes.push("Use quick mode for simple fact lookup or recent-context checks.");
+  }
+  if (mode === "deep") {
+    notes.push("Traverse cross-references and suggest research when compiled evidence is insufficient.");
+  }
+  if (pageCount === 0) {
+    notes.push("No compiled pages are present; suggest ingest or research instead of filling gaps from memory.");
+  }
+  return notes;
+}
+
+function planQuery(vault, { question, mode } = {}) {
+  const root = path.resolve(vault);
+  if (!question || typeof question !== "string") {
+    throw new Error("query plan requires --question.");
+  }
+  const normalizedMode = normalizeQueryMode(mode);
+  const pageCount = compiledPageCount(root);
+  return {
+    mode: normalizedMode,
+    vault: root,
+    question,
+    writes: false,
+    savePolicy: "offer",
+    compiledPageCount: pageCount,
+    readPlan: readPlanForMode(normalizedMode),
+    notes: notesForMode(normalizedMode, pageCount)
+  };
 }
 
 function appendLogEntry(vault, kind, pageSlug, title, pageRelative) {
@@ -139,13 +217,20 @@ function saveQuery(vault, { title, question, answer, source, raw }) {
 
 function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
-  if (!args.vault || args._[0] !== "save") {
+  const command = args._[0];
+  if (!args.vault || (command !== "save" && command !== "plan")) {
     console.error(
-      "Usage: node scripts/wiki-query.js --vault <absolute-path> save --title <title> --question <text> --answer <text> [--source <compiled-page>] [--raw <raw-path>]"
+      "Usage: node scripts/wiki-query.js --vault <absolute-path> save --title <title> --question <text> --answer <text> [--source <compiled-page>] [--raw <raw-path>]\n       node scripts/wiki-query.js --vault <absolute-path> plan --question <text> [--mode quick|standard|deep] [--json]"
     );
     return 2;
   }
   try {
+    if (command === "plan") {
+      const result = planQuery(path.resolve(args.vault), args);
+      if (args.json) console.log(JSON.stringify(result, null, 2));
+      else console.log(`planned ${result.mode} query`);
+      return 0;
+    }
     const result = saveQuery(path.resolve(args.vault), args);
     console.log(`saved ${result.pageRelative}`);
     return 0;
@@ -159,4 +244,4 @@ if (require.main === module) {
   process.exitCode = main();
 }
 
-module.exports = { saveQuery, parseArgs };
+module.exports = { saveQuery, planQuery, parseArgs };

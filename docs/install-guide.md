@@ -150,12 +150,13 @@ For deterministic local-source research postconditions, use:
 ```powershell
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --json
+node scripts/wiki-query.js --vault D:\Wikis\nutrition plan --question "What do we know about creatine?" --mode deep --json
 node scripts/wiki-research.js validate-lane-packet --packet D:\Downloads\academic-lane.json --json
-node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --thesis --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
 ```
 
-`run-local` only orchestrates files already available to Codex. `merge-lanes` is the deterministic parent merge path for lane packets produced by agentic research workers. Neither command replaces live source gathering in the agentic research workflow.
+`wiki-query.js plan` is read-only and can shape quick, standard, or deep query passes. `run-local` only orchestrates files already available to Codex. `merge-lanes` is the deterministic parent merge path for lane packets produced by agentic research workers. `--thesis` writes an optional linked thesis under `wiki/theses/` as a research output mode. None of these commands replace live source gathering in the agentic research workflow.
 
 ## Verification
 

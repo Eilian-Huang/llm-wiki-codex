@@ -144,6 +144,14 @@ _Avoid_: output artifact
 A compiled `wiki/theses/` page that tracks a claim, evidence for and against it, caveats, verdict, and confidence.
 _Avoid_: topic article
 
+**Thesis Output Mode**:
+An optional `/wiki research` output that writes a linked `wiki/theses/` page from the same research operation without creating a public `/wiki thesis` command.
+_Avoid_: separate thesis command
+
+**Research Quality Sections**:
+The required report sections for richer research output: claim table, evidence for, evidence against, caveats, confidence, rejected sources, and durable follow-ups.
+_Avoid_: summary-only report
+
 **Wiki Command**:
 The canonical user-facing command language rooted at `/wiki`, with subcommands such as `/wiki init`, `/wiki research`, `/wiki query`, `/wiki ingest`, and `/wiki lint`.
 _Avoid_: @obsidian-wiki, @wiki when referring to the product-facing command name
@@ -155,6 +163,10 @@ _Avoid_: dry run, chat-only research
 **Save Offer Query**:
 The default `/wiki query` behavior where Codex answers in chat and proactively asks whether to file durable, high-value answers into `wiki/questions/`.
 _Avoid_: automatic query write-back, --save, --no-save
+
+**Query Depth**:
+The internal `/wiki query` read strategy: quick reads hot cache and index, standard reads relevant compiled pages, and deep traverses cross-references and suggests research when evidence is insufficient.
+_Avoid_: save mode, separate query command
 
 **Research Plan Mode**:
 An explicit `/wiki research --plan` mode that decomposes a research request into lanes, paths, and source targets for confirmation before any write-through execution.
@@ -181,7 +193,7 @@ A specialist agent role inside **Multi-Agent Research**, such as academic, techn
 _Avoid_: worker when referring to research-specialist roles
 
 **Lane Packet**:
-The structured JSON returned by a research lane to the parent operation, containing lane name, query angle, source candidates, accepted sources, rejected sources with reasons, claims, confidence, status, and follow-ups.
+The structured JSON returned by a research lane to the parent operation, containing lane name, query angle, source candidates, accepted sources, rejected sources with reasons, claims, evidence for, evidence against, caveats, confidence, status, and follow-ups.
 _Avoid_: direct vault write, worker patch
 
 **Parent Merge**:
@@ -260,9 +272,12 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Compiled Wiki Layer** uses claude-obsidian's human-readable categories plus `wiki/theses/` and `wiki/reports/`.
 - Cross-references between compiled pages should use **Dual Link** format.
 - **Research Report** and **Research Thesis** are first-class pages in the **Compiled Wiki Layer**.
+- **Thesis Output Mode** belongs to **Write-Through Research** and must not become a separate public command.
+- **Research Quality Sections** keep research outputs auditable beyond a summary paragraph.
 - **Wiki Command** is the canonical user-facing entry point, even if a Codex runtime must implement it through a skill/router rather than a native slash-command registry.
 - **Write-Through Research** is the default for `/wiki research`; preview behavior requires explicit `--dry-run` or `--plan`.
 - **Save Offer Query** is the default for `/wiki query`; query answers are not written automatically.
+- **Query Depth** changes how much wiki context is read, not whether answers are saved.
 - **Research Plan Mode** is opt-in. Ordinary `/wiki research` does not stop for plan confirmation.
 - **Topic Hub Structure** is not the default structure for this product.
 - The **Research Pipeline** is optimized for Codex execution, provenance, and durable wiki updates.

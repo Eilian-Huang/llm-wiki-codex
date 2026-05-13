@@ -47,9 +47,10 @@ Deterministic helpers:
 - First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--default] [--no-dragonscale]`
 - Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`
 - DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, `address --peek`, `boundary --json --top 5`, and `tile --peek --json`
+- Query plan helper: `node scripts/wiki-query.js --vault <absolute-path> plan --question "<question>" --mode quick|standard|deep --json`
 - Ingest helper: `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]`
 - Query save helper: `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" --source "wiki/sources/<page>.md"`
-- Research report helper: `node scripts/wiki-research.js --vault <absolute-path> file-report --topic "<topic>" --summary "<summary>" --source "wiki/sources/<page>.md"`
+- Research report helper: `node scripts/wiki-research.js --vault <absolute-path> file-report --topic "<topic>" --summary "<summary>" --source "wiki/sources/<page>.md" [--thesis]`
 - Research lane packet helper: `node scripts/wiki-research.js validate-lane-packet --packet <file> [--json]`
 - Research lane merge helper: `node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic "<topic>" --packet <file> [--packet <file> ...] [--json]`
 - Index: `node scripts/wiki-index.js --vault <absolute-path>`

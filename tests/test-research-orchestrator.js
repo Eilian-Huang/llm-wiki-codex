@@ -214,6 +214,9 @@ test("merge-lanes validates packets, ingests accepted parent sources, and files 
         source
       }
     ],
+    evidence_for: ["Healthy adult safety is supported by the accepted source."],
+    evidence_against: ["Long-term edge cases still need better source coverage."],
+    caveats: ["This lane does not cover people with kidney disease."],
     confidence: "high",
     status: "complete"
   });
@@ -224,6 +227,9 @@ test("merge-lanes validates packets, ingests accepted parent sources, and files 
     accepted_sources: [],
     rejected_sources: [],
     claims: [],
+    evidence_for: [],
+    evidence_against: ["Contrarian lane did not find a credible sourced criticism."],
+    caveats: ["Blocked lane should lower confidence until a credible criticism is found."],
     confidence: "low",
     status: "blocked",
     followups: ["Find credible criticism with explicit sourcing."]
@@ -238,6 +244,7 @@ test("merge-lanes validates packets, ingests accepted parent sources, and files 
     academicPacket,
     "--packet",
     contrarianPacket,
+    "--thesis",
     "--json"
   );
   assert.equal(result.status, 0, result.stderr);
@@ -249,13 +256,24 @@ test("merge-lanes validates packets, ingests accepted parent sources, and files 
   assert.equal(payload.laneStatuses.academic, "complete");
   assert.equal(payload.laneStatuses.contrarian, "blocked");
   assert.equal(payload.report.pageRelative, "wiki/reports/research-creatine-safety.md");
+  assert.equal(payload.thesis.pageRelative, "wiki/theses/thesis-creatine-safety.md");
   assert.equal(payload.lint.ok, true);
 
   const reportText = fs.readFileSync(path.join(vault, payload.report.pageRelative), "utf8");
   assert.match(reportText, /^address: c-000002$/m);
+  assert.match(reportText, /## Claim Table/);
+  assert.match(reportText, /\| academic \| Creatine is generally well tolerated in healthy adults\. \|/);
+  assert.match(reportText, /## Evidence For/);
+  assert.match(reportText, /Healthy adult safety is supported by the accepted source\./);
+  assert.match(reportText, /## Evidence Against/);
+  assert.match(reportText, /Long-term edge cases still need better source coverage\./);
+  assert.match(reportText, /## Caveats/);
+  assert.match(reportText, /This lane does not cover people with kidney disease\./);
+  assert.match(reportText, /## Confidence/);
   assert.match(reportText, /## Lane Statuses/);
   assert.match(reportText, /academic: complete/);
   assert.match(reportText, /contrarian: blocked/);
+  assert.match(reportText, /\[\[thesis-creatine-safety\|Research Thesis: Creatine Safety\]\]/);
   assert.match(reportText, /## Extracted Claims/);
   assert.match(reportText, /Creatine is generally well tolerated in healthy adults\./);
   assert.match(reportText, /## Rejected Sources/);
@@ -263,10 +281,20 @@ test("merge-lanes validates packets, ingests accepted parent sources, and files 
   assert.match(reportText, /## Follow-ups/);
   assert.match(reportText, /Find credible criticism with explicit sourcing\./);
 
+  const thesisText = fs.readFileSync(path.join(vault, payload.thesis.pageRelative), "utf8");
+  assert.match(thesisText, /^type: thesis$/m);
+  assert.match(thesisText, /^address: c-000003$/m);
+  assert.match(thesisText, /## Verdict/);
+  assert.match(thesisText, /## Evidence For/);
+  assert.match(thesisText, /## Evidence Against/);
+  assert.match(thesisText, /## Caveats/);
+  assert.match(thesisText, /\[\[research-creatine-safety\|Research Report: Creatine Safety\]\]/);
+
   const manifest = JSON.parse(fs.readFileSync(path.join(vault, ".raw/.manifest.json"), "utf8"));
   assert.deepEqual(manifest.address_map, {
     "wiki/reports/research-creatine-safety.md": "c-000002",
-    "wiki/sources/creatine-safety.md": "c-000001"
+    "wiki/sources/creatine-safety.md": "c-000001",
+    "wiki/theses/thesis-creatine-safety.md": "c-000003"
   });
 
   const lint = lintVault(vault);

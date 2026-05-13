@@ -19,7 +19,7 @@ function parseArgs(argv) {
   const args = { _: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--json" || arg === "--deep") {
+    if (arg === "--json" || arg === "--deep" || arg === "--thesis") {
       args[arg.slice(2)] = true;
       continue;
     }
@@ -298,6 +298,12 @@ function normalizeClaim(item, index) {
   };
 }
 
+function normalizeOptionalStringArray(value, field) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error(`lane packet ${field} must be an array when provided.`);
+  return value.map((item, index) => requiredString(item, `${field}[${index}]`));
+}
+
 function normalizeLanePacket(data, packetFile = null) {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("lane packet must be a JSON object.");
@@ -318,6 +324,9 @@ function normalizeLanePacket(data, packetFile = null) {
     ),
     rejected_sources: asArray(data.rejected_sources, "rejected_sources").map(normalizeRejectedSource),
     claims: asArray(data.claims, "claims").map(normalizeClaim),
+    evidence_for: normalizeOptionalStringArray(data.evidence_for, "evidence_for"),
+    evidence_against: normalizeOptionalStringArray(data.evidence_against, "evidence_against"),
+    caveats: normalizeOptionalStringArray(data.caveats, "caveats"),
     confidence: data.confidence,
     status,
     followups: Array.isArray(data.followups)
@@ -351,7 +360,144 @@ function defaultRunLocalSummary(topic, sourceCount, deep) {
   return `Deterministic local ${depth} research baseline for ${topic}, compiled from ${sourceCount} local source${sourceCount === 1 ? "" : "s"}.`;
 }
 
-function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
+function tableCell(value) {
+  return String(value || "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
+}
+
+function claimTableRows(packets, fallbackSummary, fallbackSource = "local sources") {
+  const rows = ["| Lane | Claim | Source | Confidence |", "|---|---|---|---|"];
+  const claims = packets.flatMap((packet) =>
+    packet.claims.map((item) => ({
+      lane: packet.lane,
+      claim: item.claim,
+      source: item.source || fallbackSource,
+      confidence: packet.confidence
+    }))
+  );
+  if (claims.length === 0) {
+    rows.push(`| local | ${tableCell(fallbackSummary)} | ${tableCell(fallbackSource)} | medium |`);
+    return rows;
+  }
+  for (const item of claims) {
+    rows.push(`| ${tableCell(item.lane)} | ${tableCell(item.claim)} | ${tableCell(item.source)} | ${tableCell(item.confidence)} |`);
+  }
+  return rows;
+}
+
+function evidenceForLines(packets, sourcePages, fallbackSummary) {
+  const lines = packets.flatMap((packet) => packet.evidence_for.map((item) => `- ${packet.lane}: ${item}`));
+  if (lines.length) return lines;
+  if (packets.some((packet) => packet.claims.length > 0)) {
+    return packets.flatMap((packet) => packet.claims.map((item) => `- ${packet.lane}: ${item.claim}`));
+  }
+  return [`- ${fallbackSummary}`, `- Compiled from ${sourcePages.length} accepted source page${sourcePages.length === 1 ? "" : "s"}.`];
+}
+
+function evidenceAgainstLines(packets) {
+  const explicit = packets.flatMap((packet) => packet.evidence_against.map((item) => `- ${packet.lane}: ${item}`));
+  if (explicit.length) return explicit;
+  const rejected = packets.flatMap((packet) =>
+    packet.rejected_sources.map((item) => `- ${packet.lane}: rejected ${item.source} because ${item.reason}`)
+  );
+  if (rejected.length) return rejected;
+  return ["- No counter-evidence was supplied to the deterministic helper."];
+}
+
+function caveatLines(packets) {
+  const explicit = packets.flatMap((packet) => packet.caveats.map((item) => `- ${packet.lane}: ${item}`));
+  const blocked = packets
+    .filter((packet) => packet.status === "blocked" || packet.status === "skipped")
+    .map((packet) => `- ${packet.lane}: lane status is ${packet.status}; preserve as a confidence caveat.`);
+  const lines = [...explicit, ...blocked];
+  return lines.length ? lines : ["- Deterministic helper quality is limited to the supplied sources and lane packets."];
+}
+
+function confidenceLines(packets, sourcePages) {
+  if (packets.length === 0) {
+    return [`- medium: based on ${sourcePages.length} supplied source page${sourcePages.length === 1 ? "" : "s"}.`];
+  }
+  return packets.map((packet) => `- ${packet.lane}: ${packet.confidence} (${packet.status})`);
+}
+
+function qualitySections({ packets = [], sourcePages, summary }) {
+  return [
+    "## Claim Table",
+    ...claimTableRows(packets, summary, sourcePages.map((page) => page.relative).join(", ") || "local sources"),
+    "",
+    "## Evidence For",
+    ...evidenceForLines(packets, sourcePages, summary),
+    "",
+    "## Evidence Against",
+    ...evidenceAgainstLines(packets),
+    "",
+    "## Caveats",
+    ...caveatLines(packets),
+    "",
+    "## Confidence",
+    ...confidenceLines(packets, sourcePages),
+    ""
+  ];
+}
+
+function thesisSlug(topic) {
+  return `thesis-${slugify(topic)}`;
+}
+
+function thesisRelativePath(topic) {
+  return `wiki/theses/${thesisSlug(topic)}.md`;
+}
+
+function thesisLinkLine(topic) {
+  const slug = thesisSlug(topic);
+  return `- [[${slug}|Research Thesis: ${topic}]] ([${slug}](../theses/${slug}.md))`;
+}
+
+function reportLinkFromThesis(topic) {
+  const slug = `research-${slugify(topic)}`;
+  return `- [[${slug}|Research Report: ${topic}]] ([${slug}](../reports/${slug}.md))`;
+}
+
+function writeResearchThesis(vault, { topic, summary, sourcePages, rawLinks, packets = [] }) {
+  const root = path.resolve(vault);
+  const pageRelative = thesisRelativePath(topic);
+  const pageFile = path.join(root, pageRelative);
+  const address = ensureCompiledPageAddress(root, pageRelative);
+  const body = [
+    `# Research Thesis: ${topic}`,
+    "",
+    summary,
+    "",
+    "## Thesis",
+    summary,
+    "",
+    "## Verdict",
+    "- developing: preserve this thesis as a sourced working claim, not a final audit verdict.",
+    "",
+    ...qualitySections({ packets, sourcePages, summary }),
+    "## Source Report",
+    reportLinkFromThesis(topic),
+    "",
+    ...sectionOrPlaceholder("## Sources", "wiki/sources/", sourcePages.map((page) => linkLine(pageFile, page))),
+    "## Provenance",
+    ...rawLinks.map((item) => `- ${item}`),
+    ""
+  ].join("\n");
+  const frontmatter = {
+    type: "thesis",
+    title: `Research Thesis: ${topic}`,
+    created: today(),
+    updated: today(),
+    tags: [],
+    summary,
+    confidence: packets.length ? "mixed" : "medium",
+    provenance: { raw: rawLinks }
+  };
+  if (address) frontmatter.address = address;
+  writeText(pageFile, stringifyFrontmatter(frontmatter, body));
+  return { pageFile, pageRelative, slug: thesisSlug(topic), rawLinks };
+}
+
+function fileResearchReport(vault, { topic, summary, source, sources, lanes, thesis }) {
   const root = path.resolve(vault);
   const sourcePaths = unique([...normalizeSourceList(sources), ...normalizeSourceList(source)]);
   if (!topic || !summary || sourcePaths.length === 0) {
@@ -372,6 +518,7 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
 
   const laneLines = unique(normalizeSourceList(lanes)).map((lane) => `- ${lane}`);
   const sourceLines = sourcePages.flatMap((page) => [linkLine(pageFile, page), `- Source path: ${page.relative}`]);
+  const thesisLines = thesis ? ["## Research Thesis", thesisLinkLine(topic), ""] : [];
   const body = [
     `# Research Report: ${topic}`,
     "",
@@ -380,6 +527,7 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
     "## Summary",
     summary,
     "",
+    ...qualitySections({ sourcePages, summary }),
     "## Deterministic Scope",
     "- This report was written from local `--source` files only.",
     "- Live source discovery remains an agentic workflow concern.",
@@ -388,6 +536,7 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
     ...sectionOrPlaceholder("## Sources", "wiki/sources/", sourceLines),
     ...sectionOrPlaceholder("## Concepts", "wiki/concepts/", concepts.map((page) => linkLine(pageFile, page))),
     ...sectionOrPlaceholder("## Entities", "wiki/entities/", entities.map((page) => linkLine(pageFile, page))),
+    ...thesisLines,
     "## Provenance",
     ...rawLinks.map((item) => `- ${item}`),
     ""
@@ -407,6 +556,9 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
   }
 
   writeText(pageFile, stringifyFrontmatter(frontmatter, body));
+  const thesisResult = thesis
+    ? writeResearchThesis(root, { topic, summary, sourcePages, rawLinks })
+    : null;
 
   appendLogEntry(root, "research-report", `research-${slug}`, `Research Report: ${topic}`, pageRelative);
   appendHotEntry(root, `filed report [[research-${slug}|Research Report: ${topic}]] from ${sourcePages.length} local source${sourcePages.length === 1 ? "" : "s"}.`);
@@ -417,7 +569,8 @@ function fileResearchReport(vault, { topic, summary, source, sources, lanes }) {
     pageRelative,
     slug: `research-${slug}`,
     rawLinks,
-    sources: sourcePages.map((page) => page.relative)
+    sources: sourcePages.map((page) => page.relative),
+    thesis: thesisResult
   };
 }
 
@@ -447,7 +600,7 @@ function candidateLines(packets) {
   );
 }
 
-function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
+function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary, thesis }) {
   const root = path.resolve(vault);
   const slug = slugify(topic);
   const pageRelative = `wiki/reports/research-${slug}.md`;
@@ -464,6 +617,7 @@ function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
   const claims = claimLines(packets);
   const followups = followupLines(packets);
   const candidates = candidateLines(packets);
+  const thesisLines = thesis ? ["## Research Thesis", thesisLinkLine(topic), ""] : [];
   const body = [
     `# Research Report: ${topic}`,
     "",
@@ -472,6 +626,7 @@ function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
     "## Summary",
     summary,
     "",
+    ...qualitySections({ packets, sourcePages, summary }),
     "## Deterministic Scope",
     "- This report merged validated lane packets returned to the parent operation.",
     "- Parent operation owned all `.raw/`, `.vault-meta/`, index, log, and hot-cache writes.",
@@ -487,6 +642,7 @@ function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
     ...sectionOrPlaceholder("## Sources", "wiki/sources/", sourceLines),
     ...sectionOrPlaceholder("## Concepts", "wiki/concepts/", concepts.map((page) => linkLine(pageFile, page))),
     ...sectionOrPlaceholder("## Entities", "wiki/entities/", entities.map((page) => linkLine(pageFile, page))),
+    ...thesisLines,
     "## Provenance",
     ...rawLinks.map((item) => `- ${item}`),
     ""
@@ -507,6 +663,9 @@ function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
   }
 
   writeText(pageFile, stringifyFrontmatter(frontmatter, body));
+  const thesisResult = thesis
+    ? writeResearchThesis(root, { topic, summary, sourcePages, rawLinks, packets })
+    : null;
 
   appendLogEntry(root, "research-report", `research-${slug}`, `Research Report: ${topic}`, pageRelative);
   appendHotEntry(root, `merged lane packets into [[research-${slug}|Research Report: ${topic}]] from ${sourcePages.length} accepted source${sourcePages.length === 1 ? "" : "s"}.`);
@@ -517,11 +676,12 @@ function fileLaneMergeReport(vault, { topic, packets, sourcePages, summary }) {
     pageRelative,
     slug: `research-${slug}`,
     rawLinks,
-    sources: sourcePages.map((page) => page.relative)
+    sources: sourcePages.map((page) => page.relative),
+    thesis: thesisResult
   };
 }
 
-async function mergeLanePackets(vault, { topic, packet }) {
+async function mergeLanePackets(vault, { topic, packet, thesis }) {
   const root = path.resolve(vault);
   if (!topic) throw new Error("merge-lanes requires --topic.");
   const packetFiles = normalizeSourceList(packet);
@@ -540,7 +700,7 @@ async function mergeLanePackets(vault, { topic, packet }) {
 
   const sourcePages = unique(ingested.map((item) => item.compiledRelative)).map((item) => readPageReference(root, item));
   const summary = `Merged ${packets.length} validated research lane packet${packets.length === 1 ? "" : "s"} for ${topic}, preserving accepted sources, rejected-source notes, claims, confidence, and follow-ups.`;
-  const report = fileLaneMergeReport(root, { topic, packets, sourcePages, summary });
+  const report = fileLaneMergeReport(root, { topic, packets, sourcePages, summary, thesis: Boolean(thesis) });
   const lint = lintVault(root);
   const relevantFindings = lintRelevantFindings(lint);
   if (relevantFindings.length > 0) {
@@ -569,6 +729,14 @@ async function mergeLanePackets(vault, { topic, packet }) {
       rawLinks: report.rawLinks,
       sources: report.sources
     },
+    ...(report.thesis
+      ? {
+          thesis: {
+            pageRelative: report.thesis.pageRelative,
+            rawLinks: report.thesis.rawLinks
+          }
+        }
+      : {}),
     lint: {
       ok: true,
       skipped: lint.skipped || [],
@@ -577,7 +745,7 @@ async function mergeLanePackets(vault, { topic, packet }) {
   };
 }
 
-function runLocalResearch(vault, { topic, source, deep, summary }) {
+function runLocalResearch(vault, { topic, source, deep, summary, thesis }) {
   const root = path.resolve(vault);
   if (!topic) throw new Error("run-local requires --topic.");
   const sourceFiles = unique(normalizeSourceList(source).map((item) => path.resolve(item)));
@@ -591,7 +759,8 @@ function runLocalResearch(vault, { topic, source, deep, summary }) {
     topic,
     summary: summary || defaultRunLocalSummary(topic, ingested.length, Boolean(deep)),
     sources: ingested.map((item) => item.compiledRelative),
-    lanes: plan.lanes.map((lane) => lane.name)
+    lanes: plan.lanes.map((lane) => lane.name),
+    thesis: Boolean(thesis)
   });
   const lint = lintVault(root);
   const relevantFindings = lintRelevantFindings(lint);
@@ -619,6 +788,14 @@ function runLocalResearch(vault, { topic, source, deep, summary }) {
       rawLinks: report.rawLinks,
       sources: report.sources
     },
+    ...(report.thesis
+      ? {
+          thesis: {
+            pageRelative: report.thesis.pageRelative,
+            rawLinks: report.thesis.rawLinks
+          }
+        }
+      : {}),
     lint: {
       ok: true,
       skipped: lint.skipped || [],
@@ -664,10 +841,10 @@ function usage() {
     "Usage:",
     "  node scripts/wiki-research.js --vault <absolute-path> plan --topic <topic> [--deep] [--sources <N>] [--json]",
     "  node scripts/wiki-research.js --vault <absolute-path> plan [--json]",
-    "  node scripts/wiki-research.js --vault <absolute-path> run-local --topic <topic> --source <file> [--source <file> ...] [--deep] [--summary <summary>] [--json]",
+    "  node scripts/wiki-research.js --vault <absolute-path> run-local --topic <topic> --source <file> [--source <file> ...] [--deep] [--summary <summary>] [--thesis] [--json]",
     "  node scripts/wiki-research.js validate-lane-packet --packet <file> [--json]",
-    "  node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic <topic> --packet <file> [--packet <file> ...] [--json]",
-    "  node scripts/wiki-research.js --vault <absolute-path> file-report --topic <topic> --summary <summary> --source <wiki/sources/page.md> [--source <wiki/sources/page.md> ...] [--json]"
+    "  node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic <topic> --packet <file> [--packet <file> ...] [--thesis] [--json]",
+    "  node scripts/wiki-research.js --vault <absolute-path> file-report --topic <topic> --summary <summary> --source <wiki/sources/page.md> [--source <wiki/sources/page.md> ...] [--thesis] [--json]"
   ].join("\n");
 }
 

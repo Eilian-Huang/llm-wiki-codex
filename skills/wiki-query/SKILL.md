@@ -27,12 +27,17 @@ Load these before acting:
 
 ## Workflow
 
-1. Answer from compiled wiki pages, not from guesswork about the vault.
-2. Cite reader-facing compiled pages in the response.
-3. If the wiki lacks evidence, say what is missing and suggest ingest or research instead of filling the gap from memory.
-4. If the answer is durable or high-value, ask whether to save it under `wiki/questions/`.
-5. Save only after explicit user approval.
-6. When saving, prefer `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" ...` if that helper exists. Otherwise, write the equivalent `wiki/questions/` page directly with compiled citations and raw provenance links.
+1. Choose a query depth:
+   - `quick`: use hot cache and index for simple fact lookup or recent-context checks.
+   - `standard`: use hot cache, index, relevant sub-indexes, and targeted compiled pages.
+   - `deep`: traverse cross-references and suggest research when evidence is thin.
+2. Use `node scripts/wiki-query.js --vault <absolute-path> plan --question "<question>" --mode quick|standard|deep --json` when you need a deterministic read plan.
+3. Answer from compiled wiki pages, not from guesswork about the vault.
+4. Cite reader-facing compiled pages in the response.
+5. If the wiki lacks evidence, say what is missing and suggest ingest or research instead of filling the gap from memory.
+6. If the answer is durable or high-value, ask whether to save it under `wiki/questions/`.
+7. Save only after explicit user approval.
+8. When saving, prefer `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" ...` if that helper exists. Otherwise, write the equivalent `wiki/questions/` page directly with compiled citations and raw provenance links.
 
 ## Closeout
 

@@ -12,6 +12,7 @@ require("./test-dragonscale");
 require("./test-dragonscale-tiling");
 require("./test-canvas");
 require("./test-workflows");
+require("./test-query-modes");
 require("./test-url-ingest");
 require("./test-image-ingest");
 require("./test-research-lanes");

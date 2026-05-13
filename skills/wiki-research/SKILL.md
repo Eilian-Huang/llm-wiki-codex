@@ -41,9 +41,9 @@ Load these before acting:
    - `plan` shapes lanes, source budget, and DragonScale boundary suggestions without writing.
    - `plan` without a topic returns boundary-first topic selection when DragonScale candidates exist; it does not write.
    - `validate-lane-packet` checks one lane packet returned by a research lane.
-   - `merge-lanes` is the parent-owned deterministic merge path for accepted lane packets.
+   - `merge-lanes` is the parent-owned deterministic merge path for accepted lane packets and can write an optional thesis with `--thesis`.
    - `run-local` is a local-source substrate only; it ingests provided files, files one report, and closes with lint-safe vault updates.
-   - `file-report` remains the deterministic report writer once compiled source pages already exist.
+   - `file-report` remains the deterministic report writer once compiled source pages already exist and can write an optional thesis with `--thesis`.
 9. When `.vault-meta/` exists, use `../wiki/references/dragonscale.md` for boundary-first topic suggestions and keep address reservation single-writer in the parent operation so compiled query/report pages reuse stable addresses and keep `.raw/.manifest.json.address_map` in sync.
 
 ## Live Multi-Agent Research
@@ -68,6 +68,9 @@ Lane packet schema:
   "accepted_sources": ["D:/Downloads/source.md", "https://example.com/article"],
   "rejected_sources": [{ "source": "https://example.com/forum", "reason": "low provenance" }],
   "claims": [{ "claim": "Claim text.", "source": "source label" }],
+  "evidence_for": ["Evidence supporting the main claim."],
+  "evidence_against": ["Evidence or source gap against the claim."],
+  "caveats": ["Scope limitation to preserve in the report."],
   "confidence": "medium",
   "status": "complete",
   "followups": ["Next source to find."]
@@ -82,6 +85,8 @@ Parent closeout:
 2. Merge accepted packets with `node scripts/wiki-research.js --vault <vault> merge-lanes --topic "<topic>" --packet <file> ... --json`.
 3. Inspect skipped/blocked lanes and preserve them as report follow-ups.
 4. Run lint before claiming the research is filed.
+
+Reports should include a claim table, evidence for, evidence against, caveats, confidence, rejected sources, and durable follow-ups. When the synthesis should become a tracked working claim, use `--thesis` to file `wiki/theses/thesis-<topic>.md` from the same research operation. Do not introduce a separate `/wiki thesis` command.
 
 ## Closeout
 

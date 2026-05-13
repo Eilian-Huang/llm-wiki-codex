@@ -151,19 +151,20 @@ Agentic synthesis remains in the skills. These zero-dependency scripts make the 
 node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source D:\Downloads\source.md --title "Source Title"
 node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source "https://example.com/article" --title "Article Title"
 node scripts/wiki-ingest.js --vault D:\Wikis\nutrition --source D:\Downloads\diagram.png --title "Diagram" --extracted-text "Vision/OCR notes from the agentic layer."
+node scripts/wiki-query.js --vault D:\Wikis\nutrition plan --question "What do we know about creatine?" --mode deep --json
 node scripts/wiki-query.js --vault D:\Wikis\nutrition save --title "Creatine Answer" --question "What is creatine?" --answer "..." --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --topic "Creatine" --deep --sources 8 --json
 node scripts/wiki-research.js --vault D:\Wikis\nutrition plan --json
 node scripts/wiki-research.js validate-lane-packet --packet D:\Downloads\academic-lane.json --json
-node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --json
-node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep
-node scripts/wiki-research.js --vault D:\Wikis\nutrition file-report --topic "Creatine" --summary "..." --source "wiki/sources/source-title.md"
+node scripts/wiki-research.js --vault D:\Wikis\nutrition merge-lanes --topic "Creatine" --packet D:\Downloads\academic-lane.json --packet D:\Downloads\contrarian-lane.json --thesis --json
+node scripts/wiki-research.js --vault D:\Wikis\nutrition run-local --topic "Creatine" --source D:\Downloads\source-a.md --source D:\Downloads\source-b.md --deep --thesis
+node scripts/wiki-research.js --vault D:\Wikis\nutrition file-report --topic "Creatine" --summary "..." --source "wiki/sources/source-title.md" --thesis
 node scripts/wiki-dragonscale.js --vault D:\Wikis\nutrition tile --peek --json
 ```
 
 `wiki-ingest.js` accepts local text/Markdown files, HTTP(S) URLs, and local image files. URL ingest uses Node built-ins plus conservative readable extraction, image ingest records auditable image provenance without faking OCR/vision text, repeated unchanged sources report `unchanged`, and `--force` reprocesses a source while preserving stable DragonScale addresses.
 
-`run-local` is a deterministic local-source substrate for research write-through. `validate-lane-packet` and `merge-lanes` make the parent side of multi-agent research testable: lane agents return packets, while the parent validates them, ingests accepted sources, files the report, and owns shared vault writes. Live web discovery remains part of the agentic `/wiki research` workflow.
+`wiki-query.js plan` is read-only and preserves save-offer semantics. `run-local` is a deterministic local-source substrate for research write-through. `validate-lane-packet` and `merge-lanes` make the parent side of multi-agent research testable: lane agents return packets, while the parent validates them, ingests accepted sources, files the report, and owns shared vault writes. Research reports include claims, evidence, caveats, confidence, rejected-source notes, and follow-ups; `--thesis` writes an optional linked `wiki/theses/` page without adding a new public command. Live web discovery remains part of the agentic `/wiki research` workflow.
 
 Canvas helpers:
 

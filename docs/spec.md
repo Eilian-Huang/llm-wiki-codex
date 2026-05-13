@@ -174,6 +174,7 @@ Research outputs:
 - concepts in `wiki/concepts/`
 - entities in `wiki/entities/`
 - reports/playbooks in `wiki/reports/`
+- optional research theses in `wiki/theses/` from `/wiki research` output mode
 - durable follow-ups inside reports
 
 Deterministic helper scripts may file postconditions from already-available source material. They do not replace the multi-agent research judgment in the skill; they make the resulting writes testable.
@@ -184,11 +185,13 @@ The deterministic ingest helper can fetch a specific URL supplied by the user or
 
 V2.1 adds lane packet validation and parent merge support for live multi-agent research. Lane agents do not mutate the vault; they return packets containing lane name, query angle, source candidates, accepted local paths or URLs, rejected sources with reasons, extracted claims, confidence, and status (`complete`, `partial`, `blocked`, or `skipped`). The parent operation validates packets, ingests accepted sources, files the report, refreshes indexes/log/hot, syncs DragonScale addresses, and runs lint.
 
+V2.2 research reports should include claim tables, evidence for, evidence against, caveats, confidence, rejected-source notes, and durable follow-ups. Optional thesis pages may be written under `wiki/theses/` by `/wiki research` helpers, but this does not add a public `/wiki thesis` command.
+
 If `/wiki research --wiki <name>` has no topic, DragonScale-enabled vaults should surface boundary candidates for user selection. No-topic boundary suggestions are not write-through execution; the user must pick a candidate or provide an explicit topic first.
 
 ## Query
 
-`/wiki query` answers from the wiki and proactively asks whether durable, high-value answers should be filed into `wiki/questions/`. It does not silently write every answer. Do not introduce explicit save or no-save query flags in the first version.
+`/wiki query` answers from the wiki and proactively asks whether durable, high-value answers should be filed into `wiki/questions/`. It supports internal query depths: `quick` for hot-cache/index lookup, `standard` for targeted compiled-page reading, and `deep` for cross-reference traversal plus research suggestions when evidence is thin. It does not silently write every answer. Do not introduce explicit save or no-save query flags in the first version.
 
 ## Canvas
 

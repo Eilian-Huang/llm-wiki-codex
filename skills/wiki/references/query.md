@@ -2,6 +2,18 @@
 
 `/wiki query` answers from the target wiki first. It should not silently file every answer.
 
+Depth modes:
+
+- `quick`: hot cache plus index. Use for simple fact lookup and recent-context checks.
+- `standard`: hot cache, index, relevant sub-indexes, and targeted compiled pages.
+- `deep`: cross-reference traversal plus an explicit recommendation to ingest or research when compiled evidence is insufficient.
+
+Use the helper for a deterministic read plan:
+
+```powershell
+node scripts/wiki-query.js --vault <vault> plan --question "What do we know?" --mode deep --json
+```
+
 Workflow:
 
 1. Resolve the named vault.

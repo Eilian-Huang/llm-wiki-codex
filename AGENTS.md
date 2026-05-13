@@ -46,10 +46,11 @@ node scripts/wiki-dragonscale.js --vault <absolute-path> boundary --json --top 5
 node scripts/wiki-dragonscale.js --vault <absolute-path> tile --peek --json
 node scripts/wiki-dragonscale.js --vault <absolute-path> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
+node scripts/wiki-query.js --vault <absolute-path> plan --question "Question" --mode quick|standard|deep --json
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js validate-lane-packet --packet <file> --json
-node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic "Topic" --packet <file> --json
-node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md"
+node scripts/wiki-research.js --vault <absolute-path> merge-lanes --topic "Topic" --packet <file> [--thesis] --json
+node scripts/wiki-research.js --vault <absolute-path> file-report --topic "Topic" --summary "Summary" --source "wiki/sources/source-title.md" [--thesis]
 node scripts/wiki-index.js --vault <absolute-path>
 node scripts/wiki-lint.js --vault <absolute-path>
 node scripts/wiki-canvas.js --vault <absolute-path> create --name research

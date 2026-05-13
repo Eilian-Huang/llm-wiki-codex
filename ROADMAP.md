@@ -94,11 +94,14 @@ Completed in Goal 3:
 - Integrate tiling results into lint as skipped, review, or error without making unavailable providers fail baseline checks.
 - Harden boundary scoring by ignoring fenced-code wikilinks and exposing score reasons.
 
-Remaining V2.2 work:
+Completed in Goal 4:
 
+- Add read-only query depth planning for quick, standard, and deep query passes while preserving save-offer semantics.
 - Strengthen research reports with claim tables, evidence-for/evidence-against, confidence, caveats, rejected-source notes, and durable follow-ups.
 - Support thesis-style research outputs under `wiki/theses/` as a research output mode.
-- Do not add a public `/wiki thesis` command unless a future ADR reopens the command set.
+- Keep thesis output inside `/wiki research`; do not add a public `/wiki thesis` command.
+
+Remaining V2.2 work is closed; later polish continues under V2.3/V3.
 
 ### V2.3 / V3: Operation Polish And Examples
 
