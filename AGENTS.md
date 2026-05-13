@@ -46,6 +46,8 @@ node scripts/wiki-dragonscale.js --vault <absolute-path> address --peek
 node scripts/wiki-dragonscale.js --vault <absolute-path> boundary --json --top 5
 node scripts/wiki-dragonscale.js --vault <absolute-path> tile --peek --json
 node scripts/wiki-dragonscale.js --vault <absolute-path> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
+node scripts/wiki-operation.js --vault <absolute-path> preflight
+node scripts/wiki-operation.js --vault <absolute-path> closeout --message "Operation summary"
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> plan --question "Question" --mode quick|standard|deep --json
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"

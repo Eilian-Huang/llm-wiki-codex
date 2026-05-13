@@ -38,10 +38,8 @@ Load these before acting:
 
 After any canvas write:
 
-1. Refresh indexes with `node scripts/wiki-index.js --vault <absolute-path>`.
-2. Append a concise canvas entry to `wiki/log.md`.
-3. Refresh `wiki/hot.md` with the canvas touched and any linked report pages.
-4. Run `node scripts/wiki-lint.js --vault <absolute-path>`.
+1. Run `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"` for the shared index/log/hot/lint closeout.
+2. If you need finer control, refresh indexes, append one concise canvas log entry, refresh `wiki/hot.md`, and run lint directly.
 
 ## Guardrails
 

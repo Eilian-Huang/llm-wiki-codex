@@ -147,6 +147,15 @@ Every wiki operation starts by resolving the named vault and reading `wiki/hot.m
 
 This behavior is implemented through Codex skill preludes and closeouts, not Claude Code runtime hooks.
 
+V2.3 adds an explicit operation lifecycle helper:
+
+```text
+node scripts/wiki-operation.js --vault <vault> preflight
+node scripts/wiki-operation.js --vault <vault> closeout --message "<summary>"
+```
+
+`preflight` is read-only and reports hot-cache summary, index freshness, initialized-vault checks, DragonScale status, and semantic tiling state. `closeout` refreshes indexes, appends a log entry only when a message is provided, refreshes bounded hot cache from recent log state, runs lint, and emits a JSON summary. It must not mutate `.raw/`, reserve DragonScale addresses, create git commits, install hooks, or automate Obsidian.
+
 ## Research
 
 `/wiki research` is write-through by default. It writes raw sources, compiled pages, indexes, log entries, and hot cache updates into the target named vault.

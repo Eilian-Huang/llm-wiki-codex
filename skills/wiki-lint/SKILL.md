@@ -69,10 +69,9 @@ Report shape:
 
 If lint causes vault writes:
 
-1. Refresh indexes with `node scripts/wiki-index.js --vault <absolute-path>`.
-2. Append a concise maintenance entry to `wiki/log.md`.
-3. Refresh `wiki/hot.md` if the fixes changed meaningful current context.
-4. Run `node scripts/wiki-lint.js --vault <absolute-path>` again and report the new result.
+1. Run `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"` if fixes changed meaningful current context.
+2. If you need finer control, refresh indexes, append one concise maintenance entry, refresh `wiki/hot.md`, and run lint directly.
+3. Run `node scripts/wiki-lint.js --vault <absolute-path>` again when closeout reports remaining findings.
 
 ## Guardrails
 

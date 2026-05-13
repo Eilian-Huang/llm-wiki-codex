@@ -32,6 +32,7 @@ Apply this prelude to every `/wiki` operation:
 4. Read `wiki/index.md` or the relevant sub-index before opening many individual pages.
 5. Treat `.raw/` as immutable after ingestion.
 6. When `.vault-meta/` exists or the task touches V2 DragonScale behavior, read `references/dragonscale.md` before planning writes.
+7. Use `node scripts/wiki-operation.js --vault <absolute-path> preflight` when a structured, read-only operation prelude is more reliable than manual inspection.
 
 ## Closeout
 
@@ -42,12 +43,15 @@ After meaningful writes from any routed operation:
 3. Refresh `wiki/hot.md`.
 4. Run lint.
 
+For manual writes or multi-step operations, prefer `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"` to perform those closeout steps once. Do not treat this helper as a runtime hook, auto-commit hook, or replacement for operation-specific write postconditions.
+
 Deterministic helpers:
 
 - Registry: `node scripts/wiki-registry.js resolve --wiki <name>`
 - First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--default] [--no-dragonscale]`
 - Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`
 - DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, `address --peek`, `boundary --json --top 5`, and `tile --peek --json`
+- Operation lifecycle: `node scripts/wiki-operation.js --vault <absolute-path> preflight` and `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"`
 - Query plan helper: `node scripts/wiki-query.js --vault <absolute-path> plan --question "<question>" --mode quick|standard|deep --json`
 - Ingest helper: `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]`
 - Query save helper: `node scripts/wiki-query.js --vault <absolute-path> save --title "<title>" --question "<question>" --answer "<answer>" --source "wiki/sources/<page>.md"`

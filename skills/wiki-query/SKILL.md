@@ -43,10 +43,9 @@ Load these before acting:
 
 After saving an answer:
 
-1. Refresh indexes with `node scripts/wiki-index.js --vault <absolute-path>`.
-2. Append a concise save entry to `wiki/log.md`.
-3. Refresh `wiki/hot.md` with the saved answer and any newly linked pages.
-4. Run `node scripts/wiki-lint.js --vault <absolute-path>`.
+1. If `wiki-query.js save` already performed index/log/hot updates, inspect its result and continue to lint verification.
+2. For manual saved-answer writes, run `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"`.
+3. If you need finer control, refresh indexes, append one concise save log entry, refresh `wiki/hot.md`, and run lint directly.
 
 ## Guardrails
 

@@ -71,10 +71,10 @@ Key insight: [one sentence]
 
 After any write:
 
-1. Refresh indexes with `node scripts/wiki-index.js --vault <absolute-path>`.
-2. Append a concise operation entry to `wiki/log.md`.
-3. Refresh `wiki/hot.md` with the new source, touched pages, and open threads.
-4. Run `node scripts/wiki-lint.js --vault <absolute-path>`.
+1. If the deterministic ingest helper already performed index/log/hot updates, inspect its output and continue to lint verification.
+2. For manual or batch-parent writes, run `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"`.
+3. If you need finer control, refresh indexes, append one concise operation log entry, refresh `wiki/hot.md`, and run lint directly.
+4. Do not let child agents or batch workers run closeout; the parent operation owns shared files.
 
 ## Guardrails
 

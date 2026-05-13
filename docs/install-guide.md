@@ -109,6 +109,15 @@ node scripts/wiki-dragonscale.js --vault <vault> tile --peek --json
 
 Use `node scripts/wiki-init.js --vault <vault> --title "Wiki" --no-dragonscale` only for deliberate V1-style compatibility tests or migration work.
 
+For a structured operation prelude or explicit closeout, use:
+
+```powershell
+node scripts/wiki-operation.js --vault <vault> preflight
+node scripts/wiki-operation.js --vault <vault> closeout --message "Operation summary"
+```
+
+`preflight` is read-only. `closeout` refreshes indexes, hot cache, optional log entry, and lint, but it does not mutate `.raw/`, reserve DragonScale addresses, install hooks, or commit changes.
+
 Semantic tiling is local-only. Without a provider config, tiling returns `skipped-no-provider` and lint remains baseline-clean. For local review runs, create a JSON provider config:
 
 ```json

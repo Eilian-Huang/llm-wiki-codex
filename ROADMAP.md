@@ -114,8 +114,12 @@ Completed in Goal 5:
 - Document optional Obsidian REST, MCP, CLI, and GUI integrations as user-managed workflow aids, not product runtime or init requirements.
 - Keep canvas support filesystem-first and Codex-only.
 
-- Add a Codex-local operation preflight/closeout helper if it materially reduces missed hot-cache/index/lint closeout steps.
+Completed in Goal 6:
+
+- Add `scripts/wiki-operation.js preflight` for read-only hot-cache, index freshness, initialization, DragonScale, and semantic tiling status checks.
+- Add `scripts/wiki-operation.js closeout` for explicit index/log/hot/lint closeout after manual or multi-step writes.
 - Keep the helper explicit; do not add Claude-style runtime hooks, auto-commit hooks, or global Obsidian automation.
+
 - Add a small curated example vault after reference checkouts are removed.
 - Keep example content separate from product runtime and init golden fixtures.
 - Demonstrate file ingest, URL ingest, query save, research report, canvas, and DragonScale addresses in the example.

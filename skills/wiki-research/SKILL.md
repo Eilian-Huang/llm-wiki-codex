@@ -92,10 +92,10 @@ Reports should include a claim table, evidence for, evidence against, caveats, c
 
 After any write-through research pass:
 
-1. Refresh indexes with `node scripts/wiki-index.js --vault <absolute-path>`.
-2. Append a concise research entry to `wiki/log.md`.
-3. Refresh `wiki/hot.md` with the topic, new pages, confidence notes, and open questions.
-4. Run `node scripts/wiki-lint.js --vault <absolute-path>`.
+1. If `run-local`, `merge-lanes`, or `file-report` already performed index/log/hot updates, inspect the result and continue to lint verification.
+2. For manual parent-owned research writes, run `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"`.
+3. If you need finer control, refresh indexes, append one concise research log entry, refresh `wiki/hot.md`, and run lint directly.
+4. Do not let lane agents run closeout; the parent operation owns shared files.
 
 ## Guardrails
 

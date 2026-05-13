@@ -14,16 +14,19 @@ The first-version command surface is intentionally small:
 
 `--wiki <name>` selects a named Obsidian vault from `~/.config/llm-wiki-codex/vaults.json`. It does not select a topic folder.
 
-Every write command should finish with:
+Manual or multi-step write commands should finish with:
 
 ```powershell
-node scripts/wiki-index.js --vault <absolute-path>
-node scripts/wiki-lint.js --vault <absolute-path>
+node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"
 ```
+
+Use `node scripts/wiki-operation.js --vault <absolute-path> preflight` for a structured read-only prelude. The operation helper is not a public `/wiki` command, runtime hook, auto-commit hook, or Obsidian automation layer.
 
 Deterministic postcondition helpers are available for file writes that the skills have already decided to make:
 
 ```powershell
+node scripts/wiki-operation.js --vault <absolute-path> preflight
+node scripts/wiki-operation.js --vault <absolute-path> closeout --message "Operation summary"
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js validate-lane-packet --packet <file> --json

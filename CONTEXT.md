@@ -100,6 +100,10 @@ _Avoid_: Obsidian installer, plugin installer, global Obsidian setup
 User-managed Obsidian REST, MCP, CLI, or GUI automation that may help a personal workflow but is not required by the Codex product runtime, install path, init path, or verification path.
 _Avoid_: required Obsidian integration, hidden runtime dependency
 
+**Operation Lifecycle Helper**:
+An explicit Codex-local helper for wiki operation preflight and closeout. Preflight is read-only; closeout refreshes indexes, optional log entry, hot cache, and lint without becoming a runtime hook, auto-commit hook, or Obsidian automation layer.
+_Avoid_: hook, auto-commit hook, global session hook
+
 **Wiki Init**:
 The user-facing `/wiki init` command that performs **Vault-Local Scaffold** for a named vault.
 _Avoid_: /wiki scaffold
@@ -263,6 +267,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **File Canvas** is the first-version canvas capability.
 - **Media Canvas Node** extends **File Canvas** without requiring live Obsidian automation.
 - **Optional Obsidian Integration** stays outside **Vault-Local Scaffold** and required install.
+- **Operation Lifecycle Helper** replaces useful hook discipline with explicit Codex-local commands.
 - **Vault-Local Scaffold** is the first-version setup scope.
 - **First-run Helper** reduces setup friction without becoming a packaging layer.
 - **Wiki Init** is the command name for **Vault-Local Scaffold**.
@@ -310,6 +315,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - The **Research Orchestration Substrate** supports **Multi-Agent Research** without replacing live Codex agent judgment for source discovery.
 - `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, and multi-runtime packaging generators are rejected product surfaces because **Codex Plugin Primary** is the packaging contract.
 - REST, MCP, CLI, and GUI Obsidian integrations are **Optional Obsidian Integration** references, not product-runtime requirements.
+- The **Operation Lifecycle Helper** must not mutate `.raw/`, reserve DragonScale addresses, stage git changes, commit, or install hooks.
 
 ## Example dialogue
 

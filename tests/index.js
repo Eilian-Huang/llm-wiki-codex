@@ -11,6 +11,7 @@ require("./test-lint");
 require("./test-dragonscale");
 require("./test-dragonscale-tiling");
 require("./test-canvas");
+require("./test-operation");
 require("./test-workflows");
 require("./test-query-modes");
 require("./test-url-ingest");
