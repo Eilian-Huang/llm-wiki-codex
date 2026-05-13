@@ -1,0 +1,80 @@
+{
+  "nodes": [
+    {
+      "id": "title",
+      "type": "text",
+      "text": "# Creatine Demo Research\nCurated example canvas for the Codex wiki workflow.",
+      "x": -420,
+      "y": -260,
+      "width": 420,
+      "height": 130,
+      "color": "6"
+    },
+    {
+      "id": "zone-research",
+      "type": "group",
+      "label": "Research flow",
+      "x": -460,
+      "y": -80,
+      "width": 1120,
+      "height": 520,
+      "color": "4"
+    },
+    {
+      "id": "source-article",
+      "type": "file",
+      "file": "wiki/sources/creatine-demo-article.md",
+      "x": -400,
+      "y": 20,
+      "width": 320,
+      "height": 140,
+      "color": "5"
+    },
+    {
+      "id": "concept-loading",
+      "type": "file",
+      "file": "wiki/concepts/creatine-loading.md",
+      "x": 0,
+      "y": 20,
+      "width": 320,
+      "height": 140,
+      "color": "2"
+    },
+    {
+      "id": "report-demo",
+      "type": "file",
+      "file": "wiki/reports/research-creatine-demo.md",
+      "x": 400,
+      "y": 20,
+      "width": 320,
+      "height": 140,
+      "color": "3"
+    },
+    {
+      "id": "chart",
+      "type": "file",
+      "file": "_attachments/training-load-chart.svg",
+      "x": -400,
+      "y": 230,
+      "width": 420,
+      "height": 260,
+      "color": "1"
+    }
+  ],
+  "edges": [
+    {
+      "id": "article-loading",
+      "fromNode": "source-article",
+      "fromSide": "right",
+      "toNode": "concept-loading",
+      "toSide": "left"
+    },
+    {
+      "id": "loading-report",
+      "fromNode": "concept-loading",
+      "fromSide": "right",
+      "toNode": "report-demo",
+      "toSide": "left"
+    }
+  ]
+}

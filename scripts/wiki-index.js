@@ -57,8 +57,7 @@ function table(title, rows) {
     "",
     "| File | Summary | Tags | Updated |",
     "|------|---------|------|---------|",
-    ...rows,
-    ""
+    ...rows
   ].join("\n");
 }
 
@@ -79,13 +78,13 @@ function buildSubIndex(vault, dirName) {
 
 function buildMasterIndex(vault) {
   const wikiRoot = path.join(vault, "wiki");
-  const lines = ["# Wiki Index", ""];
+  const sections = [];
   for (const dirName of indexDirs(vault)) {
     const dir = path.join(wikiRoot, dirName);
     const rows = listMarkdown(dir).map((file) => pageRow(file, wikiRoot, wikiRoot).row);
-    lines.push(`## ${dirName}`, "", "| File | Summary | Tags | Updated |", "|------|---------|------|---------|", ...rows, "");
+    sections.push([`## ${dirName}`, "", "| File | Summary | Tags | Updated |", "|------|---------|------|---------|", ...rows].join("\n"));
   }
-  return `${lines.join("\n")}\n`;
+  return `# Wiki Index\n\n${sections.join("\n\n")}\n`;
 }
 
 function generateIndexes(vault, { write = true } = {}) {

@@ -139,6 +139,8 @@ Reports are confined to `wiki/meta/`, and cache data is written to `.vault-meta/
 
 Open the initialized vault folder in Obsidian.
 
+To inspect a finished small example before creating your own vault, open `examples/nutrition-demo-vault/`. It is a curated product-shaped vault with article and image provenance, compiled pages, a saved question, a research report, a thesis output, a canvas, and DragonScale metadata. It is not a runtime dependency.
+
 Canvas helpers write `.canvas` JSON directly and can add vault-relative note, image, PDF, or attachment nodes:
 
 ```powershell

@@ -1,0 +1,7 @@
+{
+  "userIgnoreFilters": [
+    "_templates/",
+    "_attachments/",
+    ".raw/"
+  ]
+}

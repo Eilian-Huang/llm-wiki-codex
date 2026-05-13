@@ -16,6 +16,7 @@ require("./test-workflows");
 require("./test-query-modes");
 require("./test-url-ingest");
 require("./test-image-ingest");
+require("./test-examples");
 require("./test-research-lanes");
 require("./test-research-orchestrator");
 require("./test-contract");

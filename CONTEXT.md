@@ -104,6 +104,10 @@ _Avoid_: required Obsidian integration, hidden runtime dependency
 An explicit Codex-local helper for wiki operation preflight and closeout. Preflight is read-only; closeout refreshes indexes, optional log entry, hot cache, and lint without becoming a runtime hook, auto-commit hook, or Obsidian automation layer.
 _Avoid_: hook, auto-commit hook, global session hook
 
+**Curated Example Vault**:
+A small tracked vault under `examples/` that demonstrates canonical product shape and supports smoke tests without becoming a runtime dependency.
+_Avoid_: reference checkout, product-root wiki dependency
+
 **Wiki Init**:
 The user-facing `/wiki init` command that performs **Vault-Local Scaffold** for a named vault.
 _Avoid_: /wiki scaffold
@@ -243,7 +247,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - Keep product-root runtime surfaces small: `.codex-plugin/`, `skills/`, `scripts/`, `tests/`, `docs/`, `README.md`, `AGENTS.md`, and `CONTEXT.md`.
 - Generate vault-local assets through **Wiki Init**: `.raw/`, `.obsidian/`, `_templates/`, `_attachments/`, `wiki/`, and vault-local agent instructions.
 - Absorb reference command, agent, bin, and hook behavior into Codex skills, deterministic Node scripts, docs, and explicit closeout rules instead of copying those folders.
-- Treat root `wiki/` from the reference project as a demo vault, not a product-root dependency. If needed, move a curated version to `examples/llm-wiki-demo-vault/` later.
+- Treat root `wiki/` from the reference project as a demo vault, not a product-root dependency. Use curated examples under `examples/` instead of depending on ignored reference checkouts.
 - Keep `.raw/` in first-version init because it is the **Raw Source Layer** and provenance manifest home.
 - Do not create `.vault-meta/` in first-version init; V2 should create it by default as part of **DragonScale Default**.
 - Do not port `.claude-plugin/`, `.windsurf/`, generated prompt mirrors, or multi-runtime packaging generators; they are compatibility packaging/editor surfaces, while this product is **Codex Plugin Primary**.
@@ -268,6 +272,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Media Canvas Node** extends **File Canvas** without requiring live Obsidian automation.
 - **Optional Obsidian Integration** stays outside **Vault-Local Scaffold** and required install.
 - **Operation Lifecycle Helper** replaces useful hook discipline with explicit Codex-local commands.
+- **Curated Example Vault** preserves onboarding value after reference checkout removal.
 - **Vault-Local Scaffold** is the first-version setup scope.
 - **First-run Helper** reduces setup friction without becoming a packaging layer.
 - **Wiki Init** is the command name for **Vault-Local Scaffold**.

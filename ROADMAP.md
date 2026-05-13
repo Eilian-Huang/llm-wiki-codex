@@ -120,9 +120,12 @@ Completed in Goal 6:
 - Add `scripts/wiki-operation.js closeout` for explicit index/log/hot/lint closeout after manual or multi-step writes.
 - Keep the helper explicit; do not add Claude-style runtime hooks, auto-commit hooks, or global Obsidian automation.
 
-- Add a small curated example vault after reference checkouts are removed.
+Completed in Goal 7:
+
+- Add `examples/nutrition-demo-vault/` as a small curated product-shaped vault.
 - Keep example content separate from product runtime and init golden fixtures.
-- Demonstrate file ingest, URL ingest, query save, research report, canvas, and DragonScale addresses in the example.
+- Demonstrate article provenance, image provenance, compiled pages, query save, research report, thesis output, canvas, and DragonScale addresses in the example.
+- Add a smoke test that lints the example vault.
 
 ## Explicit Non-goals
 

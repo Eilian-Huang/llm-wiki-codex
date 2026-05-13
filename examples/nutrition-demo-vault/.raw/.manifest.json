@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "title": "Creatine Demo Article",
+      "raw": ".raw/articles/creatine-demo-article.md",
+      "compiled": "wiki/sources/creatine-demo-article.md",
+      "source_url": "https://example.invalid/llm-wiki-codex/creatine-demo",
+      "ingested_at": "2026-05-13",
+      "ingested_timestamp": "2026-05-13T00:00:00.000Z",
+      "source_kind": "url",
+      "source_type": "article",
+      "source_identity": "https://example.invalid/llm-wiki-codex/creatine-demo",
+      "source_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "raw_record": ".raw/articles/creatine-demo-article.md",
+      "compiled_pages": [
+        "wiki/sources/creatine-demo-article.md"
+      ]
+    },
+    {
+      "title": "Training Load Chart",
+      "raw": ".raw/images/training-load-chart.md",
+      "compiled": "wiki/sources/training-load-chart.md",
+      "source_path": "_attachments/training-load-chart.svg",
+      "ingested_at": "2026-05-13",
+      "ingested_timestamp": "2026-05-13T00:00:00.000Z",
+      "source_kind": "image",
+      "source_type": "image",
+      "source_identity": "_attachments/training-load-chart.svg",
+      "source_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "raw_record": ".raw/images/training-load-chart.md",
+      "compiled_pages": [
+        "wiki/sources/training-load-chart.md"
+      ]
+    }
+  ],
+  "address_map": {
+    "wiki/sources/creatine-demo-article.md": "c-000001",
+    "wiki/sources/training-load-chart.md": "c-000002",
+    "wiki/concepts/creatine-loading.md": "c-000003",
+    "wiki/questions/what-does-the-demo-claim-about-creatine.md": "c-000004",
+    "wiki/reports/research-creatine-demo.md": "c-000005",
+    "wiki/theses/thesis-creatine-demo.md": "c-000006"
+  }
+}

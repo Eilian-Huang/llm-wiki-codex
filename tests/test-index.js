@@ -26,5 +26,6 @@ test("index generation is byte-stable", () => {
   generateIndexes(vault);
   const second = fs.readFileSync(path.join(vault, "wiki/index.md"), "utf8");
   assert.equal(second, first);
+  assert.equal(first.endsWith("\n\n"), false);
   assert.match(first, /\| \[Creatine\.md\]\(concepts\/Creatine\.md\) \| Creatine overview\. \| nutrition, supplement \| 2026-05-07 \|/);
 });

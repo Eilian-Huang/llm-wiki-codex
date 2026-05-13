@@ -1,0 +1,15 @@
+{
+  "fold": {
+    "default_k": 3,
+    "min_entries": 4
+  },
+  "boundary": {
+    "top_default": 10,
+    "recency_half_life_days": 30
+  },
+  "semantic_tiling": {
+    "enabled": false,
+    "status": "skipped",
+    "reason": "local embeddings unavailable by default"
+  }
+}
