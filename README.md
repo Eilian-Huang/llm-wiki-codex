@@ -2,6 +2,8 @@
 
 Codex-native, Codex-only Obsidian wiki companion based on Karpathy's LLM Wiki pattern, using the claude-obsidian vault shape and llm-wiki-style research/provenance ideas.
 
+Use [ROADMAP.md](ROADMAP.md) as the high-level product roadmap. `.omx/plans/` contains detailed execution and historical plans.
+
 The wiki is the durable artifact. Chat is the control surface.
 
 ## Install

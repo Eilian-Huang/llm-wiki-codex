@@ -104,6 +104,14 @@ _Avoid_: required Obsidian integration, hidden runtime dependency
 An explicit Codex-local helper for wiki operation preflight and closeout. Preflight is read-only; closeout refreshes indexes, optional log entry, hot cache, and lint without becoming a runtime hook, auto-commit hook, or Obsidian automation layer.
 _Avoid_: hook, auto-commit hook, global session hook
 
+**Operation Preflight**:
+The read-only half of the **Operation Lifecycle Helper**. It reports hot-cache summary, index freshness, initialized-vault checks, DragonScale status, and semantic tiling state without creating files or changing vault state.
+_Avoid_: session hook, hidden restore
+
+**Operation Closeout**:
+The explicit write-side half of the **Operation Lifecycle Helper**. It refreshes indexes, appends a log entry only when given a message, refreshes bounded hot cache, and runs lint without mutating `.raw/` or reserving DragonScale addresses.
+_Avoid_: auto-commit, implicit hook, worker-owned closeout
+
 **Curated Example Vault**:
 A small tracked vault under `examples/` that demonstrates canonical product shape and supports smoke tests without becoming a runtime dependency.
 _Avoid_: reference checkout, product-root wiki dependency
@@ -272,6 +280,7 @@ The folder sweep resolved how `claude-obsidian` root folders map into the Codex-
 - **Media Canvas Node** extends **File Canvas** without requiring live Obsidian automation.
 - **Optional Obsidian Integration** stays outside **Vault-Local Scaffold** and required install.
 - **Operation Lifecycle Helper** replaces useful hook discipline with explicit Codex-local commands.
+- **Operation Preflight** is read-only; **Operation Closeout** is explicit and parent-owned after writes.
 - **Curated Example Vault** preserves onboarding value after reference checkout removal.
 - **Vault-Local Scaffold** is the first-version setup scope.
 - **First-run Helper** reduces setup friction without becoming a packaging layer.

@@ -127,6 +127,13 @@ Completed in Goal 7:
 - Demonstrate article provenance, image provenance, compiled pages, query save, research report, thesis output, canvas, and DragonScale addresses in the example.
 - Add a smoke test that lints the example vault.
 
+Completed in Goal 8:
+
+- Point active docs and skills at `ROADMAP.md` as the high-level roadmap.
+- Add ADRs for image-source provenance, optional Obsidian integrations, and explicit operation lifecycle helper boundaries.
+- Add explicit **Operation Preflight** and **Operation Closeout** vocabulary to `CONTEXT.md`.
+- Add a tracked closeout record under `.omx/plans/`.
+
 ## Explicit Non-goals
 
 Do not add these unless a future ADR explicitly supersedes the current product boundary:

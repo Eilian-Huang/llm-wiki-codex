@@ -4,6 +4,8 @@
 
 Build a Codex-native Obsidian wiki companion based on the LLM Wiki pattern. The product uses `claude-obsidian` as the implementation trunk and selectively adapts `llm-wiki` research capabilities without adopting llm-wiki's hub/topics structure.
 
+For high-level sequencing and remaining roadmap direction, use `ROADMAP.md`. Detailed `.omx/plans/` files are historical or execution-level references.
+
 The wiki is the durable artifact. Chat is the control surface.
 
 ## First-version Command Set

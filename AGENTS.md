@@ -2,6 +2,8 @@
 
 This repository defines a Codex-native, Codex-only Obsidian wiki companion. The product keeps the claude-obsidian vault shape and adapts llm-wiki research/provenance behavior into Codex skills and zero-dependency Node scripts.
 
+Use `ROADMAP.md` as the high-level roadmap. Treat `.omx/plans/` as detailed execution history and planning evidence.
+
 ## Operating Rules
 
 - The wiki is the durable artifact; chat is the control surface.

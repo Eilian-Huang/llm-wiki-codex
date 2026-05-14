@@ -22,6 +22,8 @@ Load these before acting:
 - `references/dragonscale.md`
 - `references/obsidian-optional-integrations.md` only when the user asks about optional Obsidian REST, MCP, CLI, or GUI integration.
 
+Use repo-root `ROADMAP.md` for high-level roadmap direction. Treat `.omx/plans/` as detailed execution history.
+
 ## Prelude
 
 Apply this prelude to every `/wiki` operation:
