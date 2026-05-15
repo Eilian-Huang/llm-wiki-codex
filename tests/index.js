@@ -19,4 +19,5 @@ require("./test-image-ingest");
 require("./test-examples");
 require("./test-research-lanes");
 require("./test-research-orchestrator");
+require("./test-research-quality");
 require("./test-contract");

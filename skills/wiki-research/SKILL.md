@@ -21,6 +21,7 @@ Load these before acting:
 - `../wiki/references/research.md`
 - `../wiki/references/vault-structure.md`
 - `references/live-orchestration.md` when live multi-agent source gathering is needed.
+- `references/quality-review.md` when reviewing a filed research report for source-support quality.
 
 ## Prelude
 
@@ -90,6 +91,8 @@ Parent closeout:
 4. Run lint before claiming the research is filed.
 
 Reports should include a claim table, evidence for, evidence against, caveats, confidence, rejected sources, and durable follow-ups. When the synthesis should become a tracked working claim, use `--thesis` to file `wiki/theses/thesis-<topic>.md` from the same research operation. Do not introduce a separate `/wiki thesis` command.
+
+For report quality review, run `node scripts/wiki-quality.js evaluate-report --report <report.md> --json` and load `references/quality-review.md`. Treat the result as source-support and structure evidence only; it does not verify external truth.
 
 ## Closeout
 
