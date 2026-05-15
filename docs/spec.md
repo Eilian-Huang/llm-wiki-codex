@@ -271,6 +271,20 @@ Semantic tiling runs through `scripts/wiki-dragonscale.js tile`. The default bas
 }
 ```
 
+Goal 15 adds a precomputed local embeddings JSON adapter:
+
+```json
+{
+  "type": "local-embedding-json",
+  "model": "local-embedding-export-v1",
+  "embeddings": "embeddings.json",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+The embeddings file must stay inside the vault and is keyed by vault-relative compiled page path. Non-loopback endpoints are rejected; the deterministic helper must not call remote embedding APIs.
+
 Tiling caches results under `.vault-meta/tiling-cache.json`. Optional reports must be vault-confined Markdown files under `wiki/meta/`.
 
 ## Implementation Constraints

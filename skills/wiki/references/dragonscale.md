@@ -80,14 +80,14 @@ Semantic tiling is dependency-aware.
 - A skipped tiling check is not a baseline failure.
 - Do not turn missing local dependencies into a broken vault status.
 
-The deterministic baseline ships only a local token-overlap provider for review and tests. It does not call remote embedding endpoints and does not add npm dependencies.
+The deterministic baseline ships a local token-overlap provider for review and tests. Goal 15 also supports a precomputed local embeddings JSON provider. Both paths stay local, do not add npm dependencies, and do not call remote embedding endpoints.
 
 ```powershell
 node scripts/wiki-dragonscale.js --vault <vault> tile --peek --json
 node scripts/wiki-dragonscale.js --vault <vault> tile --provider <provider.json> --report wiki/meta/tiling-report.md --json
 ```
 
-Provider config:
+Token-overlap provider config:
 
 ```json
 {
@@ -97,6 +97,34 @@ Provider config:
   "error_threshold": 0.75
 }
 ```
+
+Precomputed embeddings provider config:
+
+```json
+{
+  "type": "local-embedding-json",
+  "model": "local-embedding-export-v1",
+  "embeddings": "embeddings.json",
+  "review_threshold": 0.35,
+  "error_threshold": 0.75
+}
+```
+
+The `embeddings` file is resolved relative to the provider config and must stay inside the vault. It is a JSON object keyed by vault-relative compiled page path:
+
+```json
+{
+  "wiki/concepts/example.md": [0.1, 0.2, 0.3],
+  "wiki/reports/example-report.md": [0.1, 0.25, 0.35]
+}
+```
+
+Security boundary:
+
+- Use precomputed local files for embedding-backed tiling.
+- If a future local embedding service config includes an endpoint, it must be loopback-only (`localhost`, `127.0.0.1`, or `[::1]`).
+- Non-loopback endpoints are rejected instead of called.
+- Remote embedding APIs are not part of the deterministic helper contract.
 
 Tiling statuses:
 

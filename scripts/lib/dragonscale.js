@@ -21,6 +21,7 @@ const DEFAULT_THRESHOLDS = {
 const TILING_CACHE_VERSION = 1;
 const DEFAULT_TILING_REVIEW_THRESHOLD = 0.35;
 const DEFAULT_TILING_ERROR_THRESHOLD = 0.75;
+const SUPPORTED_TILING_PROVIDERS = new Set(["local-token-overlap", "local-embedding-json"]);
 const TILING_STOP_WORDS = new Set([
   "about",
   "after",
@@ -457,6 +458,65 @@ function readSemanticTilingThresholds(vault, providerConfig = {}) {
   return { review_threshold: reviewThreshold, error_threshold: errorThreshold };
 }
 
+function isLoopbackHost(hostname) {
+  const host = String(hostname || "").toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+}
+
+function assertLoopbackEndpoint(endpoint) {
+  if (!endpoint) return;
+  let parsed;
+  try {
+    parsed = new URL(String(endpoint));
+  } catch {
+    throw new Error("semantic tiling endpoint must be a valid loopback HTTP(S) URL.");
+  }
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !isLoopbackHost(parsed.hostname)) {
+    throw new Error("semantic tiling endpoint must be loopback-only.");
+  }
+}
+
+function resolveVaultLocalFile(vault, baseFile, value, label) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`semantic tiling ${label} path is required.`);
+  }
+  const root = resolveVault(vault);
+  const candidate = path.isAbsolute(value)
+    ? path.resolve(value)
+    : path.resolve(path.dirname(baseFile), value);
+  const relative = rel(root, candidate);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`semantic tiling ${label} path must stay inside the vault.`);
+  }
+  if (!pathExists(candidate)) {
+    throw new Error(`semantic tiling ${label} file does not exist: ${value}`);
+  }
+  return { file: candidate, relative };
+}
+
+function normalizeEmbeddingVector(value, key) {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`semantic tiling embedding for ${key} must be a non-empty number array.`);
+  }
+  const vector = value.map((item) => Number(item));
+  if (vector.some((item) => !Number.isFinite(item))) {
+    throw new Error(`semantic tiling embedding for ${key} must contain only finite numbers.`);
+  }
+  return vector;
+}
+
+function readEmbeddingMap(file) {
+  const parsed = readJson(file);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("semantic tiling embeddings file must be a JSON object keyed by vault-relative page path.");
+  }
+  const vectors = new Map();
+  for (const [key, value] of Object.entries(parsed)) {
+    vectors.set(key.replace(/\\/g, "/"), normalizeEmbeddingVector(value, key));
+  }
+  return vectors;
+}
+
 function readSemanticTilingProvider(providerFile) {
   if (!providerFile) {
     return {
@@ -481,8 +541,9 @@ function readSemanticTilingProvider(providerFile) {
       reason: "Local semantic tiling provider is disabled."
     };
   }
-  if (config.type !== "local-token-overlap") {
-    throw new Error("semantic tiling provider must be local-token-overlap for the Codex-only baseline.");
+  assertLoopbackEndpoint(config.endpoint);
+  if (!SUPPORTED_TILING_PROVIDERS.has(config.type)) {
+    throw new Error(`semantic tiling provider must be one of: ${[...SUPPORTED_TILING_PROVIDERS].join(", ")}.`);
   }
   if (typeof config.model !== "string" || config.model.trim() === "") {
     return {
@@ -494,8 +555,9 @@ function readSemanticTilingProvider(providerFile) {
 
   return {
     skipped: false,
-    type: "local-token-overlap",
+    type: config.type,
     model: config.model.trim(),
+    file,
     config
   };
 }
@@ -571,6 +633,61 @@ function computeSemanticTilingPairs(pages, thresholds) {
   return pairs.sort((left, right) => right.score - left.score || left.left.localeCompare(right.left) || left.right.localeCompare(right.right));
 }
 
+function cosineSimilarity(left, right) {
+  const length = Math.min(left.length, right.length);
+  let dot = 0;
+  let leftNorm = 0;
+  let rightNorm = 0;
+  for (let index = 0; index < length; index += 1) {
+    dot += left[index] * right[index];
+    leftNorm += left[index] * left[index];
+    rightNorm += right[index] * right[index];
+  }
+  if (left.length !== right.length) {
+    throw new Error("semantic tiling embedding vectors must have the same dimensions.");
+  }
+  if (leftNorm === 0 || rightNorm === 0) return 0;
+  return dot / (Math.sqrt(leftNorm) * Math.sqrt(rightNorm));
+}
+
+function computeEmbeddingTilingPairs(vault, pages, provider, thresholds) {
+  const embeddingFile = resolveVaultLocalFile(vault, provider.file, provider.config.embeddings, "embeddings");
+  const vectors = readEmbeddingMap(embeddingFile.file);
+  const embeddedPages = pages
+    .map((page) => ({ ...page, vector: vectors.get(page.file) }))
+    .filter((page) => Array.isArray(page.vector));
+  const pairs = [];
+
+  for (let leftIndex = 0; leftIndex < embeddedPages.length; leftIndex += 1) {
+    for (let rightIndex = leftIndex + 1; rightIndex < embeddedPages.length; rightIndex += 1) {
+      const left = embeddedPages[leftIndex];
+      const right = embeddedPages[rightIndex];
+      const score = cosineSimilarity(left.vector, right.vector);
+      const severity = pairSeverity(score, thresholds);
+      if (!severity) continue;
+      pairs.push({
+        left: left.file,
+        right: right.file,
+        score: Number(score.toFixed(4)),
+        severity,
+        reason: `${severity === "error" ? "high" : "moderate"} embedding cosine similarity`
+      });
+    }
+  }
+
+  return pairs.sort((left, right) => right.score - left.score || left.left.localeCompare(right.left) || left.right.localeCompare(right.right));
+}
+
+function computeTilingPairs(vault, pages, provider, thresholds) {
+  if (provider.type === "local-token-overlap") {
+    return computeSemanticTilingPairs(pages, thresholds);
+  }
+  if (provider.type === "local-embedding-json") {
+    return computeEmbeddingTilingPairs(vault, pages, provider, thresholds);
+  }
+  throw new Error(`Unsupported semantic tiling provider: ${provider.type}`);
+}
+
 function resolveTilingReportFile(vault, reportPath) {
   const root = resolveVault(vault);
   const resolved = path.isAbsolute(reportPath) ? path.resolve(reportPath) : path.resolve(root, reportPath);
@@ -630,7 +747,7 @@ function runSemanticTiling(vault, options = {}) {
 
   const thresholds = readSemanticTilingThresholds(root, provider.config);
   const pages = collectSemanticTilingPages(root);
-  const pairs = computeSemanticTilingPairs(pages, thresholds);
+  const pairs = computeTilingPairs(root, pages, provider, thresholds);
   const status = pairs.some((pair) => pair.severity === "error") ? "error" : pairs.length > 0 ? "review" : "available";
   const result = {
     ok: status !== "error",

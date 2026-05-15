@@ -9,6 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { initVault } = require("../scripts/wiki-init");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
+const DRAGONSCALE_REFERENCE = path.join(REPO_ROOT, "skills", "wiki", "references", "dragonscale.md");
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "llm-wiki-codex-tiling-"));
@@ -115,4 +116,64 @@ test("semantic tiling uses a local provider config, caches pairs, and writes vau
   assert.equal(cache.status, "error");
   assert.ok(Array.isArray(cache.pairs));
   assert.match(fs.readFileSync(path.join(vault, "wiki", "meta", "tiling-report.md"), "utf8"), /Creatine-Training/);
+});
+
+test("semantic tiling rejects non-loopback embedding endpoints", () => {
+  const vault = tempDir();
+  initVault(vault, "Tiling Wiki", { dragonscale: true });
+
+  const provider = path.join(vault, ".vault-meta", "remote-provider.json");
+  writeJson(provider, {
+    type: "local-embedding-json",
+    model: "fixture-embeddings-v1",
+    endpoint: "https://embeddings.example.com/v1/embed",
+    embeddings: "embeddings.json"
+  });
+
+  const result = runCli(vault, "tile", "--provider", provider, "--peek", "--json");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /loopback/i);
+});
+
+test("semantic tiling uses precomputed local embeddings when configured", () => {
+  const vault = tempDir();
+  initVault(vault, "Tiling Wiki", { dragonscale: true });
+  addCompiledPages(vault);
+
+  const embeddings = path.join(vault, ".vault-meta", "embeddings.json");
+  writeJson(embeddings, {
+    "wiki/concepts/Creatine.md": [1, 0, 0],
+    "wiki/reports/Creatine-Training.md": [0.98, 0.04, 0],
+    "wiki/entities/Unrelated.md": [0, 1, 0]
+  });
+  const provider = path.join(vault, ".vault-meta", "embedding-provider.json");
+  writeJson(provider, {
+    type: "local-embedding-json",
+    model: "fixture-embeddings-v1",
+    embeddings: "embeddings.json",
+    review_threshold: 0.8,
+    error_threshold: 0.95
+  });
+
+  const result = runCli(vault, "tile", "--provider", provider, "--report", "wiki/meta/embedding-tiling-report.md", "--json");
+  assert.equal(result.status, 0, result.stderr);
+
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.ok, false);
+  assert.equal(payload.status, "error");
+  assert.equal(payload.provider.type, "local-embedding-json");
+  assert.equal(payload.provider.model, "fixture-embeddings-v1");
+  assert.ok(payload.pairs.some((pair) => pair.left === "wiki/concepts/Creatine.md" && pair.right === "wiki/reports/Creatine-Training.md" && pair.severity === "error"));
+  assert.ok(payload.pairs.every((pair) => pair.reason.includes("embedding cosine")));
+  assert.match(fs.readFileSync(path.join(vault, "wiki", "meta", "embedding-tiling-report.md"), "utf8"), /local-embedding-json/);
+});
+
+test("semantic tiling docs describe local embedding providers and security boundaries", () => {
+  const reference = fs.readFileSync(DRAGONSCALE_REFERENCE, "utf8");
+
+  assert.match(reference, /local-embedding-json/);
+  assert.match(reference, /precomputed/);
+  assert.match(reference, /loopback-only/);
+  assert.match(reference, /skipped-no-provider/);
+  assert.match(reference, /skipped-no-model/);
 });
