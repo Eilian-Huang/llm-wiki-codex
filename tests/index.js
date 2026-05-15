@@ -24,4 +24,5 @@ require("./test-examples");
 require("./test-research-lanes");
 require("./test-research-orchestrator");
 require("./test-research-quality");
+require("./test-plugin-metadata");
 require("./test-contract");

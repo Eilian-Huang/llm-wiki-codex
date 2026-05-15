@@ -10,6 +10,8 @@ The wiki is the durable artifact. Chat is the control surface.
 
 See [docs/install-guide.md](docs/install-guide.md) for local Codex setup, one-shot first-run vault setup, named vault registry details, and direct helper usage.
 
+For explicit opt-in maintenance workflows, see [docs/codex-goals-and-automations.md](docs/codex-goals-and-automations.md). Those recipes are not install steps and do not run by default.
+
 ## Registry
 
 Named vaults resolve from:

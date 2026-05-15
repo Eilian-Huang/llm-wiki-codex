@@ -23,6 +23,8 @@ New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.codex\skills\llm-wiki-c
 
 The repo also includes `.codex-plugin/plugin.json` for Codex packaging metadata. The symlink is the local development path. Do not add multi-runtime packaging or runtime mirrors.
 
+Optional repeat-workflow prompts live in [codex-goals-and-automations.md](codex-goals-and-automations.md). They are explicit user opt-in recipes, not install steps, and they do not run by default.
+
 ## 2. First-Run Setup
 
 The fastest setup path is the one-shot helper:
