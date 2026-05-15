@@ -56,6 +56,39 @@ views:
       - file.name
       - updated
   - type: table
+    name: Research Reports
+    filters:
+      and:
+        - file.inFolder("wiki/reports")
+        - type == "report"
+    order:
+      - file.name
+      - status
+      - updated
+      - formula.age_days
+    limit: 10
+  - type: table
+    name: Theses
+    filters:
+      and:
+        - file.inFolder("wiki/theses")
+        - type == "thesis"
+    order:
+      - file.name
+      - confidence
+      - updated
+  - type: table
+    name: Source Provenance
+    filters:
+      and:
+        - file.inFolder("wiki/sources")
+        - type == "source"
+    order:
+      - file.name
+      - source_url
+      - updated
+    limit: 10
+  - type: table
     name: Comparisons
     filters:
       and:

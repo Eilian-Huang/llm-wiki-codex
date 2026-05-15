@@ -8,8 +8,8 @@ the product root.
 
 The generated snippet has two jobs:
 
-- color key wiki folders in the file explorer
-- style wiki-specific callouts
+- color key wiki folders in the file explorer, including reports and theses
+- style wiki-specific callouts for source notes, gaps, and follow-ups
 
 The default callouts covered by the snippet are:
 
@@ -17,6 +17,8 @@ The default callouts covered by the snippet are:
 - `gap`
 - `key-insight`
 - `stale`
+- `follow-up`
+- `source-note`
 
 Without the snippet enabled, those callouts still render as normal Obsidian
 callouts, just without the custom colors and icons.
@@ -38,10 +40,12 @@ enabled without extra plugin installs.
 
 The same init flow also creates `wiki/meta/dashboard.base` and enables the
 Obsidian Bases core plugin in `.obsidian/core-plugins.json`. The snippet is
-visual polish; Bases is the interactive dashboard layer.
+visual polish; Bases is the interactive dashboard layer for common vault health,
+research reports, theses, open questions, and source provenance views.
 
 ## Guardrails
 
 - Do not write snippet files into the product root.
 - Do not require community plugins for the default snippet behavior.
+- Keep Bases and CSS snippet usage optional and vault-local.
 - Do not overwrite an existing user-customized `vault-colors.css` during init.

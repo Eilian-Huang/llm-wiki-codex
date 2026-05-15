@@ -410,6 +410,39 @@ views:
       - file.name
       - updated
   - type: table
+    name: Research Reports
+    filters:
+      and:
+        - file.inFolder("wiki/reports")
+        - type == "report"
+    order:
+      - file.name
+      - status
+      - updated
+      - formula.age_days
+    limit: 10
+  - type: table
+    name: Theses
+    filters:
+      and:
+        - file.inFolder("wiki/theses")
+        - type == "thesis"
+    order:
+      - file.name
+      - confidence
+      - updated
+  - type: table
+    name: Source Provenance
+    filters:
+      and:
+        - file.inFolder("wiki/sources")
+        - type == "source"
+    order:
+      - file.name
+      - source_url
+      - updated
+    limit: 10
+  - type: table
     name: Comparisons
     filters:
       and:
@@ -439,6 +472,8 @@ function dashboardTemplate() {
 Navigation: [[index]] | [[overview]] | [[log]] | [[hot]]
 
 The dashboard uses **Obsidian Bases**. Open [dashboard.base](dashboard.base) directly for the interactive view.
+
+Bases, CSS snippets, and any Dataview fallback below are vault-local browsing aids. Obsidian community plugins are optional and are not required for Codex workflows.
 
 ---
 
@@ -563,6 +598,8 @@ function vaultColorsTemplate() {
   --wiki-5: #6a9955;
   --wiki-6: #d16969;
   --wiki-7: #569cd6;
+  --wiki-8: #b5cea8;
+  --wiki-9: #9cdcfe;
 }
 
 .nav-folder-title[data-path^="wiki/domains"]     { color: var(--wiki-1); }
@@ -572,6 +609,8 @@ function vaultColorsTemplate() {
 .nav-folder-title[data-path^="wiki/questions"]   { color: var(--wiki-5); }
 .nav-folder-title[data-path^="wiki/comparisons"] { color: var(--wiki-6); }
 .nav-folder-title[data-path^="wiki/meta"]        { color: var(--wiki-7); }
+.nav-folder-title[data-path^="wiki/reports"]     { color: var(--wiki-8); }
+.nav-folder-title[data-path^="wiki/theses"]      { color: var(--wiki-9); }
 .nav-folder-title[data-path=".raw"]              { color: #808080; opacity: 0.6; }
 
 .callout[data-callout='contradiction'] {
@@ -589,6 +628,14 @@ function vaultColorsTemplate() {
 .callout[data-callout='stale'] {
   --callout-color: 128, 128, 128;
   --callout-icon: lucide-clock;
+}
+.callout[data-callout='follow-up'] {
+  --callout-color: 181, 206, 168;
+  --callout-icon: lucide-list-checks;
+}
+.callout[data-callout='source-note'] {
+  --callout-color: 156, 220, 254;
+  --callout-icon: lucide-file-search;
 }
   `);
 }

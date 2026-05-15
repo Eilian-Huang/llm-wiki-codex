@@ -145,6 +145,8 @@ Use `wiki-setup.js` for first-run onboarding or when you want to register/update
 
 The init script creates vault-local Obsidian assets only: starter canvases, graph/app/appearance/core plugin JSON, CSS snippets, templates, dashboard files, `wiki/getting-started.md`, and a vault-local `AGENTS.md`. It does not install Obsidian community plugins or change global Obsidian settings.
 
+Obsidian community plugins are optional. Bases, CSS snippets, and canvases are vault-local browsing aids; Codex workflows operate on files and do not require live Obsidian automation.
+
 ## Example Vault
 
 `examples/nutrition-demo-vault/` is a small curated vault for orientation and regression smoke tests. It demonstrates `.raw/articles/`, `.raw/images/`, compiled source and concept pages, a saved question, a research report, an optional thesis output, a canvas, and DragonScale addresses. It is not required by runtime scripts.

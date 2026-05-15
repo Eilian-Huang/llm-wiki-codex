@@ -12,6 +12,8 @@ Navigation: [[index]] | [[overview]] | [[log]] | [[hot]]
 
 The dashboard uses **Obsidian Bases**. Open [dashboard.base](dashboard.base) directly for the interactive view.
 
+Bases, CSS snippets, and any Dataview fallback below are vault-local browsing aids. Obsidian community plugins are optional and are not required for Codex workflows.
+
 ---
 
 ## Legacy Dataview Dashboard (Optional)

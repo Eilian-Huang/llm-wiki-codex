@@ -97,6 +97,8 @@ Use `wiki-setup.js` when you want registry update plus vault initialization in o
 
 Initialization writes only inside the target vault. It creates `.raw/`, `wiki/`, `_templates/`, `_attachments/`, vault-local `.obsidian/` config, starter canvases, a dashboard, and a vault-local `AGENTS.md`. It does not install Obsidian community plugins or change global Obsidian settings.
 
+Obsidian community plugins are optional. Bases, CSS snippets, and canvases are vault-local browsing aids; Codex workflows operate on files and do not require live Obsidian automation.
+
 V2 `wiki init` creates `.vault-meta/` by default. Inspect or maintain DragonScale state with:
 
 ```powershell
