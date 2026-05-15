@@ -4,7 +4,7 @@ The first-version command surface is intentionally small:
 
 ```text
 /wiki
-/wiki init --wiki <name>
+/wiki init --wiki <name> [--preset research|repo]
 /wiki research "<topic|question>" --wiki <name> [--deep] [--plan] [--sources N]
 /wiki query "<question>" --wiki <name>
 /wiki ingest <url|file> --wiki <name>
@@ -27,6 +27,7 @@ Deterministic postcondition helpers are available for file writes that the skill
 ```powershell
 node scripts/wiki-operation.js --vault <absolute-path> preflight
 node scripts/wiki-operation.js --vault <absolute-path> closeout --message "Operation summary"
+node scripts/wiki-init.js --vault <absolute-path> --title "Wiki Title" --preset research
 node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> --title "Source Title"
 node scripts/wiki-query.js --vault <absolute-path> save --title "Answer Title" --question "Question" --answer "Answer" --source "wiki/sources/source-title.md"
 node scripts/wiki-research.js validate-lane-packet --packet <file> --json

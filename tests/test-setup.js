@@ -141,6 +141,28 @@ test("setup preserves V1-style init when --no-dragonscale is requested", () => {
   assert.equal(fs.existsSync(path.join(vault, ".vault-meta")), false);
 });
 
+test("setup forwards optional init presets while registering a named vault", () => {
+  const registryPath = path.join(tempDir(), "vaults.json");
+  const vault = tempDir();
+
+  const result = runCli([
+    "--wiki",
+    "repo",
+    "--vault",
+    vault,
+    "--title",
+    "Repository Wiki",
+    "--registry",
+    registryPath,
+    "--preset",
+    "repo"
+  ]);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(fs.existsSync(path.join(vault, "wiki", "meta", "presets", "repo.md")), true);
+  assert.equal(fs.existsSync(path.join(vault, "_templates", "repo-map.md")), true);
+});
+
 test("setup rejects relative vault paths", () => {
   const result = runCli([
     "--wiki",

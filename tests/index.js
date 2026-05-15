@@ -5,6 +5,7 @@ require("./test-links");
 require("./test-registry");
 require("./test-init");
 require("./test-init-snapshots");
+require("./test-presets");
 require("./test-setup");
 require("./test-index");
 require("./test-lint");

@@ -19,6 +19,7 @@ Load these before acting:
 
 - `references/commands.md`
 - `references/vault-structure.md`
+- `references/presets.md` when `/wiki init` includes `--preset research` or `--preset repo`.
 - `references/dragonscale.md`
 - `references/obsidian-optional-integrations.md` only when the user asks about optional Obsidian REST, MCP, CLI, or GUI integration.
 
@@ -50,8 +51,8 @@ For manual writes or multi-step operations, prefer `node scripts/wiki-operation.
 Deterministic helpers:
 
 - Registry: `node scripts/wiki-registry.js resolve --wiki <name>`
-- First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--default] [--no-dragonscale]`
-- Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`
+- First-run setup: `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>" [--preset research|repo] [--default] [--no-dragonscale]`
+- Init: `node scripts/wiki-init.js --vault <absolute-path> --title "<title>" [--preset research|repo]`
 - DragonScale V2: `node scripts/wiki-dragonscale.js --vault <vault> status`, `init`, `address --peek`, `boundary --json --top 5`, and `tile --peek --json`
 - Operation lifecycle: `node scripts/wiki-operation.js --vault <absolute-path> preflight` and `node scripts/wiki-operation.js --vault <absolute-path> closeout --message "<summary>"`
 - Query plan helper: `node scripts/wiki-query.js --vault <absolute-path> plan --question "<question>" --mode quick|standard|deep --json`
@@ -94,9 +95,9 @@ When the user runs `/wiki` without an operation:
 it does not create topic-specific structures on the fly.
 
 1. Resolve the named vault to an absolute path.
-   If the alias is not registered yet and the user supplies both a target vault path and title, run `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>"` instead of failing the first-run flow.
+   If the alias is not registered yet and the user supplies both a target vault path and title, run `node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "<title>"` instead of failing the first-run flow, forwarding `--preset research` or `--preset repo` when requested.
 2. Load the command and vault-structure references.
-3. Run `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`.
+3. Run `node scripts/wiki-init.js --vault <absolute-path> --title "<title>"`, adding `--preset research` or `--preset repo` only when explicitly requested.
 4. Run `node scripts/wiki-index.js --vault <absolute-path>`.
 5. Run `node scripts/wiki-lint.js --vault <absolute-path>`.
 6. Report the initialized or preserved vault assets and the next recommended operation.

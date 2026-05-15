@@ -18,6 +18,51 @@ const WIKI_DIRS = [
   "canvases"
 ];
 
+const PRESETS = {
+  research: {
+    dirs: [
+      ".raw/papers/literature",
+      ".raw/data/datasets",
+      "wiki/meta/presets"
+    ],
+    files: [
+      {
+        path: "wiki/meta/presets/research.md",
+        content: researchPresetPage
+      },
+      {
+        path: "_templates/research-evidence.md",
+        content: researchEvidenceTemplate
+      },
+      {
+        path: "_templates/research-lane-packet.md",
+        content: researchLanePacketTemplate
+      }
+    ]
+  },
+  repo: {
+    dirs: [
+      ".raw/repos/snapshots",
+      ".raw/repos/patches",
+      "wiki/meta/presets"
+    ],
+    files: [
+      {
+        path: "wiki/meta/presets/repo.md",
+        content: repoPresetPage
+      },
+      {
+        path: "_templates/repo-map.md",
+        content: repoMapTemplate
+      },
+      {
+        path: "_templates/repo-decision.md",
+        content: repoDecisionTemplate
+      }
+    ]
+  }
+};
+
 function parseArgs(argv) {
   const args = {};
   for (let i = 0; i < argv.length; i += 1) {
@@ -55,6 +100,160 @@ function textFile(text) {
 
 function jsonFile(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+function presetFrontmatter(title, tags) {
+  const date = today();
+  return [
+    "---",
+    "type: meta",
+    `title: ${JSON.stringify(title)}`,
+    `created: ${date}`,
+    `updated: ${date}`,
+    `tags: [${tags.join(", ")}]`,
+    "status: active",
+    "---"
+  ].join("\n") + "\n";
+}
+
+function researchPresetPage() {
+  return `${presetFrontmatter("Research Preset", ["preset", "research"])}# Research Preset
+
+This optional preset keeps research onboarding assets local to the vault without changing the default \`/wiki init\` shape.
+
+## Added Folders
+
+- \`.raw/papers/literature/\`
+- \`.raw/data/datasets/\`
+
+## Added Templates
+
+- \`_templates/research-evidence.md\`
+- \`_templates/research-lane-packet.md\`
+
+## Operating Notes
+
+- Use reports for synthesized conclusions and durable follow-ups.
+- Use lane packets as parent-owned handoff material before \`merge-lanes\`.
+`;
+}
+
+function researchEvidenceTemplate() {
+  return textFile(`
+# Research Evidence Note
+
+## Source
+
+- Title:
+- Location:
+- Retrieved:
+- Source type:
+
+## Claims
+
+- Claim:
+  - Evidence:
+  - Caveat:
+  - Confidence:
+
+## Follow-ups
+
+- [open] Source gap to close:
+  `);
+}
+
+function researchLanePacketTemplate() {
+  return textFile(`
+# Research Lane Packet
+
+Use this as a drafting surface before returning a validated lane packet to the parent operation.
+
+\`\`\`json
+{
+  "lane": "academic",
+  "query": "",
+  "source_candidates": [],
+  "accepted_sources": [],
+  "rejected_sources": [],
+  "claims": [],
+  "evidence_for": [],
+  "evidence_against": [],
+  "caveats": [],
+  "confidence": "medium",
+  "status": "partial",
+  "followups": []
+}
+\`\`\`
+  `);
+}
+
+function repoPresetPage() {
+  return `${presetFrontmatter("Repository Preset", ["preset", "repo"])}# Repository Preset
+
+This optional preset keeps repository analysis assets local to the vault without adding GitHub, Obsidian, or editor automation.
+
+## Added Folders
+
+- \`.raw/repos/snapshots/\`
+- \`.raw/repos/patches/\`
+
+## Added Templates
+
+- \`_templates/repo-map.md\`
+- \`_templates/repo-decision.md\`
+
+## Operating Notes
+
+- Preserve source snapshots under \`.raw/repos/\` before compiling durable wiki pages.
+- Keep implementation decisions as wiki evidence, not as generated prompt mirrors.
+`;
+}
+
+function repoMapTemplate() {
+  return textFile(`
+# Repository Map
+
+## Repository
+
+- Name:
+- Source:
+- Snapshot:
+
+## System Shape
+
+- Entry points:
+- Core modules:
+- Data boundaries:
+- External services:
+
+## Follow-ups
+
+- [open] Code path to inspect next:
+  `);
+}
+
+function repoDecisionTemplate() {
+  return textFile(`
+# Repository Decision
+
+## Context
+
+State the codebase constraint or design pressure.
+
+## Decision
+
+Describe the chosen repository change or architecture rule.
+
+## Evidence
+
+- Files:
+- Tests:
+- Tradeoffs:
+
+## Follow-ups
+
+- [open] Verification or source gap:
+  `);
 }
 
 function vaultAgentsTemplate() {
@@ -746,8 +945,28 @@ function reportTemplateFile() {
   );
 }
 
+function normalizePreset(preset) {
+  if (!preset) return null;
+  const key = String(preset).trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PRESETS, key)) {
+    throw new Error(`Unknown preset: ${preset}. Expected one of: ${Object.keys(PRESETS).join(", ")}.`);
+  }
+  return key;
+}
+
+function applyPreset(vault, preset) {
+  const spec = PRESETS[preset];
+  for (const dir of spec.dirs) {
+    ensureDir(path.join(vault, dir));
+  }
+  for (const file of spec.files) {
+    writeTextIfMissing(path.join(vault, file.path), file.content());
+  }
+}
+
 function initVault(vault, title = "LLM Wiki", options = {}) {
   if (!path.isAbsolute(vault)) throw new Error(`--vault must be absolute: ${vault}`);
+  const preset = normalizePreset(options.preset);
 
   for (const dir of [
     ".raw/articles",
@@ -801,6 +1020,9 @@ function initVault(vault, title = "LLM Wiki", options = {}) {
   writeTextIfMissing(path.join(vault, "_templates", "entity.md"), entityTemplateFile());
   writeTextIfMissing(path.join(vault, "_templates", "comparison.md"), comparisonTemplateFile());
   writeTextIfMissing(path.join(vault, "_templates", "report.md"), reportTemplateFile());
+  if (preset) {
+    applyPreset(vault, preset);
+  }
   if (options.dragonscale) {
     initDragonScale(vault);
   }
@@ -811,11 +1033,11 @@ function initVault(vault, title = "LLM Wiki", options = {}) {
 function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (!args.vault) {
-    console.error('Usage: node scripts/wiki-init.js --vault <absolute-path> --title "Wiki Title" [--dragonscale|--no-dragonscale]');
+    console.error('Usage: node scripts/wiki-init.js --vault <absolute-path> --title "Wiki Title" [--preset research|repo] [--dragonscale|--no-dragonscale]');
     return 2;
   }
   try {
-    initVault(path.resolve(args.vault), args.title || "LLM Wiki", { dragonscale: !args["no-dragonscale"] });
+    initVault(path.resolve(args.vault), args.title || "LLM Wiki", { dragonscale: !args["no-dragonscale"], preset: args.preset });
     console.log(`initialized ${path.resolve(args.vault)}`);
     return 0;
   } catch (error) {
@@ -828,4 +1050,4 @@ if (require.main === module) {
   process.exitCode = main();
 }
 
-module.exports = { initVault, WIKI_DIRS };
+module.exports = { initVault, WIKI_DIRS, PRESETS, normalizePreset };

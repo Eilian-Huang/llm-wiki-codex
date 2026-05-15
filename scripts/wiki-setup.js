@@ -31,7 +31,7 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  return 'Usage: node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "Wiki Title" [--registry <path>] [--default] [--no-dragonscale]';
+  return 'Usage: node scripts/wiki-setup.js --wiki <name> --vault <absolute-path> --title "Wiki Title" [--preset research|repo] [--registry <path>] [--default] [--no-dragonscale]';
 }
 
 function assertAbsoluteVault(vault) {
@@ -90,7 +90,8 @@ function setupWiki({
   title,
   registryPath = defaultRegistryPath(),
   makeDefault = false,
-  dragonscale = true
+  dragonscale = true,
+  preset = null
 } = {}) {
   if (!wiki) throw new Error("--wiki is required.");
   if (!title) throw new Error("--title is required.");
@@ -110,7 +111,7 @@ function setupWiki({
   writeJson(registryFile, nextRegistry);
 
   const resolvedVault = path.resolve(vault);
-  initVault(resolvedVault, title, { dragonscale });
+  initVault(resolvedVault, title, { dragonscale, preset });
   const generated = generateIndexes(resolvedVault);
   const lint = lintVault(resolvedVault);
   if (!lint.ok) {
@@ -170,7 +171,8 @@ function main(argv = process.argv.slice(2)) {
       title: args.title,
       registryPath: args.registry || defaultRegistryPath(),
       makeDefault: Boolean(args.default),
-      dragonscale: !args["no-dragonscale"]
+      dragonscale: !args["no-dragonscale"],
+      preset: args.preset
     });
     console.log(cliSummary(result));
     return 0;
