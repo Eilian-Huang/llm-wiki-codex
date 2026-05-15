@@ -174,6 +174,8 @@ node scripts/wiki-dragonscale.js --vault D:\Wikis\nutrition tile --peek --json
 
 `wiki-query.js plan` is read-only and preserves save-offer semantics. `run-local` is a deterministic local-source substrate for research write-through. `validate-lane-packet` and `merge-lanes` make the parent side of multi-agent research testable: lane agents return packets, while the parent validates them, ingests accepted sources, files the report, and owns shared vault writes. Research reports include claims, evidence, caveats, confidence, rejected-source notes, and follow-ups; `--thesis` writes an optional linked `wiki/theses/` page without adding a new public command. Live web discovery remains part of the agentic `/wiki research` workflow.
 
+For live multi-agent research runs, use `skills/wiki-research/references/live-orchestration.md` as the parent recipe. It contains copy-ready prompts for the default and deep research lanes, keeps lane agents read-only against the vault, and routes all accepted source ingest plus closeout through the parent operation.
+
 `wiki-operation.js preflight` is a read-only operation prelude that reports hot cache, index freshness, initialization checks, DragonScale status, and semantic tiling state. `closeout` is an explicit shared closeout helper for manual or multi-step writes: it refreshes indexes, optionally appends one log entry, refreshes bounded hot cache, runs lint, and does not reserve DragonScale addresses or mutate `.raw/` records. It is not a runtime hook or auto-commit hook.
 
 Canvas helpers:

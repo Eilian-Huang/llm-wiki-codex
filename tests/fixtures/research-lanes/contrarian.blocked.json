@@ -1,0 +1,31 @@
+{
+  "lane": "contrarian",
+  "query": "credible criticism of creatine safety claims",
+  "source_candidates": [
+    {
+      "title": "Forum criticism",
+      "source": "https://example.test/forum/creatine-concerns",
+      "reason": "Potentially critical but weak provenance."
+    }
+  ],
+  "accepted_sources": [],
+  "rejected_sources": [
+    {
+      "source": "https://example.test/forum/creatine-concerns",
+      "reason": "No author credentials, no primary source, and no stable claim trail."
+    }
+  ],
+  "claims": [],
+  "evidence_for": [],
+  "evidence_against": [
+    "No credible contrarian source was accepted in this lane."
+  ],
+  "caveats": [
+    "The final report should preserve this as a source gap, not evidence of no criticism."
+  ],
+  "confidence": "low",
+  "status": "blocked",
+  "followups": [
+    "Search for formal adverse-event reviews or clinical contraindication guidance."
+  ]
+}

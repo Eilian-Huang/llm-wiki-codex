@@ -20,6 +20,7 @@ Load these before acting:
 - `../wiki/references/dragonscale.md`
 - `../wiki/references/research.md`
 - `../wiki/references/vault-structure.md`
+- `references/live-orchestration.md` when live multi-agent source gathering is needed.
 
 ## Prelude
 
@@ -49,6 +50,8 @@ Load these before acting:
 ## Live Multi-Agent Research
 
 The parent operation owns all shared writes. Use subagents only for independent lane research when they can return bounded packets.
+
+Before spawning lane agents, load `references/live-orchestration.md` and use its copy-ready lane prompts and parent merge checklist. The reference is the canonical live-run recipe; this section is the short contract.
 
 Lane agents may gather source candidates and read public/local material, but they must not mutate:
 

@@ -1,0 +1,18 @@
+{
+  "lane": "data",
+  "query": "quantified creatine safety dataset",
+  "source_candidates": [],
+  "accepted_sources": [],
+  "rejected_sources": [],
+  "claims": [],
+  "evidence_for": [],
+  "evidence_against": [],
+  "caveats": [
+    "Skipped because the parent used default lane mode without deep data lane budget."
+  ],
+  "confidence": "low",
+  "status": "skipped",
+  "followups": [
+    "Run --deep if quantified dataset coverage is required."
+  ]
+}

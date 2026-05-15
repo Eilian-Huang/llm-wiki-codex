@@ -1,0 +1,40 @@
+{
+  "lane": "academic",
+  "query": "peer reviewed creatine safety evidence",
+  "source_candidates": [
+    {
+      "title": "Creatine safety review",
+      "source": "https://example.test/reviews/creatine-safety",
+      "reason": "Formal review directly addresses the topic."
+    }
+  ],
+  "accepted_sources": [
+    "https://example.test/reviews/creatine-safety"
+  ],
+  "rejected_sources": [
+    {
+      "source": "https://example.test/forum/creatine-thread",
+      "reason": "Anecdotal discussion without durable provenance."
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Creatine safety evidence is strongest for healthy adults.",
+      "source": "https://example.test/reviews/creatine-safety"
+    }
+  ],
+  "evidence_for": [
+    "The accepted review summarizes repeated healthy-adult safety observations."
+  ],
+  "evidence_against": [
+    "The lane did not establish the same confidence for kidney disease populations."
+  ],
+  "caveats": [
+    "Do not generalize healthy-adult safety to all clinical populations."
+  ],
+  "confidence": "high",
+  "status": "complete",
+  "followups": [
+    "Find population-specific safety evidence for kidney disease."
+  ]
+}
