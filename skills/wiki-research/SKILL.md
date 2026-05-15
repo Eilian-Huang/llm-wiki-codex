@@ -94,6 +94,8 @@ Reports should include a claim table, evidence for, evidence against, caveats, c
 
 For report quality review, run `node scripts/wiki-quality.js evaluate-report --report <report.md> --json` and load `references/quality-review.md`. Treat the result as source-support and structure evidence only; it does not verify external truth.
 
+For durable follow-up maintenance, run `node scripts/wiki-followups.js --vault <absolute-path> --json` to inspect the aggregate backlog across reports, theses, and saved questions. Add `--write` only when the user wants the explicit `wiki/meta/followups.md` summary artifact. Promote selected, source-seeking follow-ups into future `/goal` objectives or `/wiki research --plan` prompts; do not add a public inventory or tasks command.
+
 ## Closeout
 
 After any write-through research pass:

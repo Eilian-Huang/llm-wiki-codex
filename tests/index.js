@@ -13,6 +13,7 @@ require("./test-dragonscale-tiling");
 require("./test-canvas");
 require("./test-operation");
 require("./test-dashboard");
+require("./test-followups");
 require("./test-workflows");
 require("./test-query-modes");
 require("./test-browser-capture-ingest");

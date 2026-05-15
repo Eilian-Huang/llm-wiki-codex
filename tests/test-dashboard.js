@@ -75,7 +75,8 @@ test("dashboard emits read-only JSON and optional standalone HTML", () => {
   assert.match(payload.semanticTiling.status, /^skipped/);
   assert.equal(payload.canvas.fileCount > 0, true);
   assert.deepEqual(payload.canvas.brokenReferences, []);
-  assert.equal(payload.followups.status, "not_available");
+  assert.equal(payload.followups.status, "ok");
+  assert.equal(payload.followups.count, 0);
 
   const htmlText = read(html);
   assert.match(htmlText, /<!doctype html>/i);
@@ -139,5 +140,6 @@ test("dashboard reports missing initialization without creating vault files", ()
   assert.equal(payload.initialized.ok, false);
   assert.equal(payload.initialized.missing.includes(".raw/.manifest.json"), true);
   assert.equal(payload.lint.errors > 0, true);
-  assert.equal(payload.followups.status, "not_available");
+  assert.equal(payload.followups.status, "ok");
+  assert.equal(payload.followups.count, 0);
 });

@@ -20,7 +20,8 @@ Use deterministic findings as the first pass, then apply reviewer judgment:
 - Compare evidence for and evidence against rather than rewarding one-sided coverage.
 - Check caveats for scope limits, missing populations, stale dates, or source-type limitations.
 - Inspect rejected-source notes for useful reasons, not just placeholders.
-- Turn durable follow-ups into future `/goal` or `/wiki research --plan` candidates only when they are specific and source-seeking.
+- Turn durable follow-ups into future `/goal` objectives or `/wiki research --plan` candidates only when they are specific and source-seeking.
+- Do not convert the backlog into `/wiki inventory` or `/wiki tasks`; use `node scripts/wiki-followups.js --vault <absolute-path> --json` for read-only aggregation and add `--write` only for the explicit `wiki/meta/followups.md` summary.
 
 ## Bands
 

@@ -121,7 +121,7 @@ function canvasHealth(vault) {
   };
 }
 
-function followupStatus() {
+function followupStatus(vault) {
   const helper = path.join(__dirname, "wiki-followups.js");
   if (!fs.existsSync(helper)) {
     return {
@@ -130,11 +130,25 @@ function followupStatus() {
       reason: "Durable follow-up collector is planned for Goal 13."
     };
   }
-  return {
-    status: "available",
-    count: null,
-    reason: "Run the follow-up collector for counts."
-  };
+  try {
+    const { collectFollowups } = require(helper);
+    const result = collectFollowups(vault);
+    const active = result.counts.open + result.counts.blocked;
+    return {
+      status: active > 0 ? "warning" : "ok",
+      count: result.counts.total,
+      counts: result.counts,
+      reason: active > 0
+        ? `${result.counts.open} open, ${result.counts.blocked} blocked, ${result.counts.completed} completed`
+        : "No durable follow-ups found."
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      count: null,
+      reason: error.message
+    };
+  }
 }
 
 function dashboardStatus({ initialized, lint, canvas, index }) {
@@ -148,7 +162,7 @@ function buildDashboard(vault) {
   const preflightResult = preflight(root);
   const lint = summarizeLint(lintVault(root));
   const canvas = canvasHealth(root);
-  const followups = followupStatus();
+  const followups = followupStatus(root);
   const status = dashboardStatus({
     initialized: preflightResult.initialized,
     lint,
