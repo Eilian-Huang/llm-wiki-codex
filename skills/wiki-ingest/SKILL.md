@@ -8,8 +8,9 @@ description: >
 
 # Wiki Ingest
 
-`/wiki ingest` turns one URL or file into durable vault knowledge. Ingest the
-source once, preserve raw provenance, then update the compiled wiki around it.
+`/wiki ingest` turns one URL, file, image, or browser capture bundle into
+durable vault knowledge. Ingest the source once, preserve raw provenance, then
+update the compiled wiki around it.
 
 ## References
 
@@ -29,14 +30,14 @@ Load these before acting:
 
 ## Workflow
 
-1. Classify the input as a local text/Markdown file, HTTP(S) URL, or local image file.
+1. Classify the input as a local text/Markdown file, HTTP(S) URL, local image file, or local browser capture JSON.
 2. For URL input, use the deterministic helper's Node built-in fetch and conservative readable extraction. Do not claim exact `defuddle` parity and do not add npm dependencies.
 3. For image input, perform any OCR/vision work in the agentic layer first if available, then pass the result as extracted text. If no OCR/vision step happened, record `vision_status: not_supplied`; do not fake image understanding.
 4. Preserve one immutable raw source record under the appropriate `.raw/` area with provenance metadata:
    - URLs: `.raw/articles/`
    - images: `.raw/images/`
    - local text/Markdown files: `.raw/notes/`
-5. If `scripts/wiki-ingest.js` exists, prefer `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]` for deterministic staging. Otherwise, perform the same vault-local writes directly.
+5. If `scripts/wiki-ingest.js` exists, prefer `node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title "<title>"] [--force] [--extracted-text "<text>"]` or `node scripts/wiki-ingest.js --vault <absolute-path> --capture <capture.json>` for deterministic staging. Otherwise, perform the same vault-local writes directly.
 6. Create or update the compiled source page in `wiki/sources/` using the page metadata conventions from `../wiki/references/frontmatter.md`.
 7. Create or update linked concept, entity, comparison, domain, or report pages only when the source adds durable knowledge.
 8. Use dual links for compiled cross-references when practical.
@@ -44,6 +45,20 @@ Load these before acting:
 10. When `.vault-meta/` exists, keep DragonScale state vault-local and single-writer. Address reservation belongs to the parent operation, not parallel subagents.
 
 The deterministic helper records source identity, kind, SHA-256 hash, raw record path, produced compiled pages, and address-map updates in `.raw/.manifest.json`. Re-running an unchanged source should report unchanged; `--force` reprocesses while preserving the existing DragonScale address.
+
+## Browser Capture Bundles
+
+A Codex browser session may produce a local capture JSON bundle when an ordinary
+URL fetch cannot see the rendered page. The bundle should include the source
+URL, final URL, retrieval timestamp, rendered title, canonical URL when known,
+visible or selected article text, optional screenshot path, capture method, and
+warnings such as `login_wall` or `partial_extraction`.
+
+Use `node scripts/wiki-ingest.js --vault <absolute-path> --capture <capture.json>`
+to ingest that already-captured evidence. This does not make browser automation a runtime dependency:
+the deterministic helper only reads the local JSON bundle, copies any local
+screenshot into `_attachments/browser-captures/`, records missing browser text as
+warnings, and preserves raw capture provenance under `.raw/articles/`.
 
 ## Batch Ingest
 

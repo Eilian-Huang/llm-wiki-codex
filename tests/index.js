@@ -15,6 +15,7 @@ require("./test-operation");
 require("./test-dashboard");
 require("./test-workflows");
 require("./test-query-modes");
+require("./test-browser-capture-ingest");
 require("./test-url-ingest");
 require("./test-image-ingest");
 require("./test-examples");

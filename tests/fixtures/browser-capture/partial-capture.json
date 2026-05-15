@@ -1,0 +1,7 @@
+{
+  "sourceUrl": "https://example.test/members-only",
+  "finalUrl": "https://example.test/login",
+  "retrievedAt": "2026-05-15T13:00:00Z",
+  "captureMethod": "codex-browser",
+  "warnings": ["login_wall"]
+}

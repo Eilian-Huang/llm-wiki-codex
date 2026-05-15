@@ -1,0 +1,10 @@
+{
+  "sourceUrl": "https://example.test/original",
+  "finalUrl": "https://example.test/final",
+  "retrievedAt": "2026-05-16T12:00:00Z",
+  "renderedTitle": "Dynamic Nutrition Page",
+  "canonicalUrl": "https://example.test/canonical",
+  "visibleText": "Second browser capture preserves a newer rendered article body.",
+  "captureMethod": "codex-browser",
+  "warnings": []
+}

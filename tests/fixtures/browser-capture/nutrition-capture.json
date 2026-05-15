@@ -1,0 +1,11 @@
+{
+  "sourceUrl": "https://example.test/original",
+  "finalUrl": "https://example.test/final",
+  "retrievedAt": "2026-05-15T12:00:00Z",
+  "renderedTitle": "Dynamic Nutrition Page",
+  "canonicalUrl": "https://example.test/canonical",
+  "articleText": "Browser captured article text says creatine can support repeated sprint performance.",
+  "screenshotPath": "capture-screenshot.png",
+  "captureMethod": "codex-browser",
+  "warnings": ["partial_extraction"]
+}

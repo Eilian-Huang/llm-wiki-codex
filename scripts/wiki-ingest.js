@@ -64,6 +64,46 @@ function isImagePath(value) {
   return IMAGE_EXTENSIONS.has(path.extname(value).toLowerCase());
 }
 
+function firstString(...values) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+function uniqueWarnings(values) {
+  const warnings = [];
+  for (const value of values || []) {
+    const warning = String(value || "").trim();
+    if (warning && !warnings.includes(warning)) warnings.push(warning);
+  }
+  return warnings;
+}
+
+function addWarning(warnings, value) {
+  if (value && !warnings.includes(value)) warnings.push(value);
+}
+
+function compactTimestamp(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) {
+    return slugify(text).slice(0, 32);
+  }
+  return parsed.toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z")
+    .replace("T", "t")
+    .replace("Z", "z");
+}
+
+function vaultRelative(root, file) {
+  const relative = path.relative(root, file);
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return null;
+  return toPosix(relative);
+}
+
 function imageContentType(file) {
   switch (path.extname(file).toLowerCase()) {
     case ".bmp":
@@ -85,6 +125,107 @@ function imageContentType(file) {
     default:
       return "application/octet-stream";
   }
+}
+
+function normalizeCaptureBundle(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Invalid capture bundle: expected a JSON object.");
+  }
+
+  const sourceUrl = firstString(raw.sourceUrl, raw.source_url);
+  const finalUrl = firstString(raw.finalUrl, raw.final_url, sourceUrl);
+  if (!sourceUrl && !finalUrl) {
+    throw new Error("Invalid capture bundle: expected sourceUrl or finalUrl.");
+  }
+
+  const articleText = firstString(
+    raw.articleText,
+    raw.article_text,
+    raw.selectedArticleText,
+    raw.selected_article_text,
+    raw.selectedText,
+    raw.selected_text,
+    raw.visibleText,
+    raw.visible_text
+  );
+  const warnings = uniqueWarnings(Array.isArray(raw.warnings) ? raw.warnings : []);
+  if (!articleText) addWarning(warnings, "missing_browser_text");
+
+  return {
+    sourceUrl: sourceUrl || finalUrl,
+    finalUrl,
+    retrievedAt: firstString(raw.retrievedAt, raw.retrieved_at, raw.retrievedTimestamp, raw.retrieved_timestamp),
+    renderedTitle: firstString(raw.renderedTitle, raw.rendered_title, raw.title),
+    canonicalUrl: firstString(raw.canonicalUrl, raw.canonical_url),
+    articleText,
+    screenshotPath: firstString(raw.screenshotPath, raw.screenshot_path),
+    captureMethod: firstString(raw.captureMethod, raw.capture_method) || "codex-browser",
+    warnings
+  };
+}
+
+function copyCaptureScreenshot(vault, captureFile, screenshotPath, rawSlug, warnings) {
+  const value = String(screenshotPath || "").trim();
+  if (!value) return null;
+
+  const root = path.resolve(vault);
+  let sourceFile = null;
+  if (path.isAbsolute(value)) {
+    sourceFile = path.resolve(value);
+  } else {
+    const besideCapture = path.resolve(path.dirname(captureFile), value);
+    if (fs.existsSync(besideCapture) && fs.statSync(besideCapture).isFile()) {
+      sourceFile = besideCapture;
+    } else {
+      const vaultCandidate = path.resolve(root, value);
+      const relative = vaultRelative(root, vaultCandidate);
+      if (relative && fs.existsSync(vaultCandidate) && fs.statSync(vaultCandidate).isFile()) {
+        return relative;
+      }
+      addWarning(warnings, "screenshot_missing");
+      return null;
+    }
+  }
+
+  if (!fs.existsSync(sourceFile) || !fs.statSync(sourceFile).isFile()) {
+    addWarning(warnings, "screenshot_missing");
+    return null;
+  }
+
+  const existingRelative = vaultRelative(root, sourceFile);
+  if (existingRelative && existingRelative.startsWith("_attachments/")) {
+    return existingRelative;
+  }
+
+  const extension = path.extname(sourceFile) || ".png";
+  const targetRelative = `_attachments/browser-captures/${rawSlug}${extension.toLowerCase()}`;
+  const targetFile = path.join(root, targetRelative);
+  fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+  fs.copyFileSync(sourceFile, targetFile);
+  return toPosix(targetRelative);
+}
+
+function captureBody(capture, originalBundle) {
+  const bodyText = capture.articleText || "Capture bundle did not include browser-visible text.";
+  const lines = [
+    bodyText,
+    "",
+    "## Capture Details",
+    `- Source URL: ${capture.sourceUrl}`,
+    `- Final URL: ${capture.finalUrl || capture.sourceUrl}`,
+    `- Retrieved at: ${capture.retrievedAt || "not_supplied"}`,
+    `- Rendered title: ${capture.renderedTitle || "not_supplied"}`,
+    `- Canonical URL: ${capture.canonicalUrl || "not_supplied"}`,
+    `- Capture method: ${capture.captureMethod}`
+  ];
+  if (capture.screenshotRelative) {
+    lines.push(`- Screenshot: ${capture.screenshotRelative}`);
+  }
+  if (capture.warnings.length) {
+    lines.push("", "## Capture Warnings", ...capture.warnings.map((warning) => `- ${warning}`));
+  }
+  lines.push("", "## Capture Bundle JSON", "```json", JSON.stringify(originalBundle, null, 2), "```");
+  return ensureTrailingNewline(lines.join("\n"));
 }
 
 function deriveTitle(source, explicitTitle) {
@@ -338,6 +479,52 @@ async function buildPreparedUrlSource(sourceUrl, options = {}) {
   };
 }
 
+function buildPreparedCaptureSource(vault, captureFile, options = {}) {
+  const absoluteCapture = path.resolve(captureFile);
+  if (!fs.existsSync(absoluteCapture) || !fs.statSync(absoluteCapture).isFile()) {
+    throw new Error(`Capture bundle does not exist: ${absoluteCapture}`);
+  }
+
+  const buffer = fs.readFileSync(absoluteCapture);
+  const originalBundle = JSON.parse(buffer.toString("utf8"));
+  const capture = normalizeCaptureBundle(originalBundle);
+  const title = deriveTitle(capture.sourceUrl || capture.finalUrl, options.title || capture.renderedTitle);
+  const compiledSlug = slugify(title);
+  const sourceHash = sha256(buffer);
+  const captureId = compactTimestamp(capture.retrievedAt) || sourceHash.slice(0, 12);
+  const rawSlug = `${compiledSlug}-${captureId}`;
+  const screenshotRelative = copyCaptureScreenshot(vault, absoluteCapture, capture.screenshotPath, rawSlug, capture.warnings);
+  const enrichedCapture = { ...capture, screenshotRelative };
+
+  return {
+    title,
+    sourceKind: "browser_capture",
+    sourceType: "article",
+    sourceIdentity: `${capture.sourceUrl || capture.finalUrl}#capture-${captureId}`,
+    sourceUrl: capture.sourceUrl,
+    retrievedUrl: capture.finalUrl,
+    sourcePath: absoluteCapture,
+    sourceHash,
+    rawFolder: ".raw/articles",
+    rawSlug,
+    compiledSlug,
+    contentType: "application/vnd.llm-wiki.browser-capture+json",
+    body: captureBody(enrichedCapture, originalBundle),
+    cleanupStatus: capture.articleText ? "browser_capture" : "missing_browser_text",
+    visionStatus: null,
+    summaryFallback: capture.articleText
+      ? `${title} browser capture.`
+      : "Capture bundle did not include browser-visible text.",
+    force: Boolean(options.force),
+    canonicalUrl: capture.canonicalUrl,
+    renderedTitle: capture.renderedTitle || title,
+    retrievedAt: capture.retrievedAt,
+    captureMethod: capture.captureMethod,
+    screenshotRelative,
+    captureWarnings: enrichedCapture.warnings
+  };
+}
+
 function rawFrontmatter(prepared, ingestedAt) {
   const frontmatter = {
     type: "raw_source",
@@ -348,6 +535,14 @@ function rawFrontmatter(prepared, ingestedAt) {
   if (prepared.sourcePath) frontmatter.source_path = prepared.sourcePath;
   if (prepared.retrievedUrl && prepared.retrievedUrl !== prepared.sourceUrl) {
     frontmatter.retrieved_url = prepared.retrievedUrl;
+  }
+  if (prepared.canonicalUrl) frontmatter.canonical_url = prepared.canonicalUrl;
+  if (prepared.retrievedAt) frontmatter.retrieved_at = prepared.retrievedAt;
+  if (prepared.renderedTitle) frontmatter.rendered_title = prepared.renderedTitle;
+  if (prepared.captureMethod) frontmatter.capture_method = prepared.captureMethod;
+  if (prepared.screenshotRelative) frontmatter.screenshot_path = prepared.screenshotRelative;
+  if (prepared.captureWarnings && prepared.captureWarnings.length) {
+    frontmatter.capture_warnings = prepared.captureWarnings;
   }
 
   Object.assign(frontmatter, {
@@ -376,7 +571,20 @@ function buildRawContent(prepared, ingestedAt) {
 function sourceRecordLines(prepared, rawRelative) {
   const lines = ["## Source Record"];
 
-  if (prepared.sourceKind === "url") {
+  if (prepared.sourceKind === "browser_capture") {
+    lines.push(`Original URL: ${prepared.sourceUrl}`);
+    if (prepared.retrievedUrl && prepared.retrievedUrl !== prepared.sourceUrl) {
+      lines.push(`Final URL: ${prepared.retrievedUrl}`);
+    }
+    if (prepared.canonicalUrl) lines.push(`Canonical URL: ${prepared.canonicalUrl}`);
+    if (prepared.retrievedAt) lines.push(`Retrieved at: ${prepared.retrievedAt}`);
+    lines.push(`Capture method: ${prepared.captureMethod || "not_supplied"}`);
+    lines.push(`Readable cleanup: ${prepared.cleanupStatus || "not_applicable"}`);
+    if (prepared.screenshotRelative) lines.push(`Screenshot: \`${prepared.screenshotRelative}\``);
+    if (prepared.captureWarnings && prepared.captureWarnings.length) {
+      lines.push(`Warnings: ${prepared.captureWarnings.join(", ")}`);
+    }
+  } else if (prepared.sourceKind === "url") {
     lines.push(`Original URL: ${prepared.sourceUrl}`);
     if (prepared.retrievedUrl && prepared.retrievedUrl !== prepared.sourceUrl) {
       lines.push(`Retrieved URL: ${prepared.retrievedUrl}`);
@@ -467,6 +675,12 @@ function manifestEntry(prepared, rawRelative, compiledRelative, ingestedAt) {
 
   if (prepared.sourceUrl) entry.source_url = prepared.sourceUrl;
   if (prepared.sourcePath) entry.source_path = prepared.sourcePath;
+  if (prepared.retrievedUrl && prepared.retrievedUrl !== prepared.sourceUrl) entry.retrieved_url = prepared.retrievedUrl;
+  if (prepared.canonicalUrl) entry.canonical_url = prepared.canonicalUrl;
+  if (prepared.retrievedAt) entry.retrieved_at = prepared.retrievedAt;
+  if (prepared.captureMethod) entry.capture_method = prepared.captureMethod;
+  if (prepared.screenshotRelative) entry.screenshot_path = prepared.screenshotRelative;
+  if (prepared.captureWarnings && prepared.captureWarnings.length) entry.capture_warnings = prepared.captureWarnings;
 
   Object.assign(entry, {
     ingested_at: today(),
@@ -505,8 +719,9 @@ function updateManifest(manifestFile, manifest, prepared, rawRelative, compiledR
 
 function ingestPreparedSource(vault, prepared) {
   const root = path.resolve(vault);
-  const slug = slugify(prepared.title);
-  const rawRelative = `${prepared.rawFolder}/${slug}.md`;
+  const slug = prepared.compiledSlug || slugify(prepared.title);
+  const rawSlug = prepared.rawSlug || slug;
+  const rawRelative = `${prepared.rawFolder}/${rawSlug}.md`;
   const compiledRelative = `wiki/sources/${slug}.md`;
   const rawFile = path.join(root, rawRelative);
   const compiledFile = path.join(root, compiledRelative);
@@ -565,18 +780,25 @@ async function ingestAnySource(vault, source, options = {}) {
   return ingestPreparedSource(vault, prepared);
 }
 
+function ingestCaptureBundle(vault, captureFile, options = {}) {
+  return ingestPreparedSource(vault, buildPreparedCaptureSource(vault, captureFile, options));
+}
+
 async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
-  if (!args.vault || !args.source) {
-    console.error("Usage: node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title <title>] [--force] [--extracted-text <text>]");
+  if (!args.vault || (!args.source && !args.capture)) {
+    console.error("Usage: node scripts/wiki-ingest.js --vault <absolute-path> --source <file-or-url> [--title <title>] [--force] [--extracted-text <text>] or --capture <capture.json>");
     return 2;
   }
   try {
-    const result = await ingestAnySource(path.resolve(args.vault), args.source, {
+    const options = {
       title: args.title,
       force: Boolean(args.force),
       extractedText: args["extracted-text"]
-    });
+    };
+    const result = args.capture
+      ? ingestCaptureBundle(path.resolve(args.vault), args.capture, options)
+      : await ingestAnySource(path.resolve(args.vault), args.source, options);
     console.log(result.skipped ? `unchanged ${result.compiledRelative}` : `ingested ${result.compiledRelative}`);
     return 0;
   } catch (error) {
@@ -591,4 +813,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ingestSource, ingestAnySource, parseArgs, cleanupHtmlToText };
+module.exports = { ingestSource, ingestAnySource, ingestCaptureBundle, parseArgs, cleanupHtmlToText };
